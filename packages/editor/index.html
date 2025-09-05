@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle RPG Editor</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #2d2d2d;
+            color: white;
+        }
+        
+        #app {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .toolbar {
+            height: 40px;
+            background: #1e1e1e;
+            border-bottom: 1px solid #3c3c3c;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: #252526;
+            border-right: 1px solid #3c3c3c;
+        }
+        
+        #renderCanvas {
+            flex: 1;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="toolbar">
+            <h3 style="margin: 8px 16px;">Idle RPG Editor</h3>
+        </div>
+        <div class="main-content">
+            <div class="sidebar">
+                <h4 style="margin: 16px;">Tools</h4>
+            </div>
+            <canvas id="renderCanvas"></canvas>
+        </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
