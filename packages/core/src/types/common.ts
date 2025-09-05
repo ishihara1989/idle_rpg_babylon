@@ -38,6 +38,14 @@ export interface CharacterSaveData {
     experience: number;
 }
 
+export interface CharacterRuntimeStatus {
+    id: string;
+    level: number;
+    experience: number;
+    experienceToNextLevel: number;
+    isUnlocked: boolean;
+}
+
 export interface SaveData {
     characters: CharacterSaveData[];
 }

@@ -10,5 +10,25 @@ export const MathUtils = {
     
     random: (min: number, max: number): number => {
         return Math.random() * (max - min) + min;
+    },
+
+    calculateExperienceForLevel: (level: number): number => {
+        if (level < 1) return 0;
+        return Math.max((level + 8) * (level + 8) - 90, 0);
+    },
+
+    calculateLevelFromExperience: (xp: number): number => {
+        if (xp < 0) return 1;
+        if (xp === 0) return 1;
+        
+        const level = Math.floor(Math.sqrt(xp + 90) - 8);
+        return Math.max(level, 1);
+    },
+
+    calculateExperienceToNextLevel: (currentXp: number): number => {
+        const currentLevel = MathUtils.calculateLevelFromExperience(currentXp);
+        const nextLevel = currentLevel + 1;
+        const xpForNextLevel = MathUtils.calculateExperienceForLevel(nextLevel);
+        return xpForNextLevel - currentXp;
     }
 };
