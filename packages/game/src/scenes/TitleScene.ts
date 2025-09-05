@@ -1,13 +1,19 @@
 import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Color4 } from '@babylonjs/core';
 import { TextBlock } from '@babylonjs/gui';
 import { BaseScene, Engine, UIManager, createButton } from '@idle-rpg/core';
+import { SaveGameManager } from '../managers/SaveGameManager';
 
 export class TitleScene extends BaseScene {
     private uiManager: UIManager;
+    private onSceneChange?: (sceneName: string) => void;
 
     constructor(engine: Engine) {
         super(engine, 'TitleScene');
         this.uiManager = new UIManager();
+    }
+
+    public setSceneChangeCallback(callback: (sceneName: string) => void): void {
+        this.onSceneChange = callback;
     }
 
     public init(): void {
@@ -66,11 +72,35 @@ export class TitleScene extends BaseScene {
         });
 
         startButton.onPointerClickObservable.add(() => {
-            console.log('ゲーム開始!');
-            // TODO: ゲーム本編のシーンに遷移
+            this.startGame();
         });
 
         advancedTexture.addControl(startButton);
+    }
+
+    private startGame(): void {
+        try {
+            const saveManager = SaveGameManager.getInstance();
+            
+            let saveData = saveManager.loadSaveData();
+            if (!saveData) {
+                console.log('新しいセーブデータを作成中...');
+                saveData = saveManager.createInitialSave();
+                console.log('初期セーブデータが作成されました:', saveData);
+            } else {
+                console.log('既存のセーブデータを読み込みました:', saveData);
+            }
+
+            if (this.onSceneChange) {
+                console.log('メインメニューに遷移中...');
+                this.onSceneChange('mainMenu');
+            } else {
+                console.error('シーン変更コールバックが設定されていません');
+            }
+        } catch (error) {
+            console.error('ゲーム開始中にエラーが発生しました:', error);
+            alert('ゲームの開始に失敗しました。ページをリロードしてください。');
+        }
     }
 
     public dispose(): void {

@@ -1,5 +1,7 @@
 import { Engine, SceneManager, MasterDataLoader } from '@idle-rpg/core';
 import { TitleScene } from './scenes/TitleScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
+import { StatusScene } from './scenes/StatusScene';
 
 export class Game {
     private engine: Engine;
@@ -33,10 +35,33 @@ export class Game {
     }
 
     private setupScenes(): void {
-        // Create and add the title scene
+        // Create title scene
         const titleScene = new TitleScene(this.engine);
+        titleScene.setSceneChangeCallback((sceneName) => this.switchToScene(sceneName));
         titleScene.init();
         this.sceneManager.addScene('title', titleScene);
+
+        // Create main menu scene
+        const mainMenuScene = new MainMenuScene(this.engine);
+        mainMenuScene.setSceneChangeCallback((sceneName) => this.switchToScene(sceneName));
+        mainMenuScene.init();
+        this.sceneManager.addScene('mainMenu', mainMenuScene);
+
+        // Create status scene
+        const statusScene = new StatusScene(this.engine);
+        statusScene.setSceneChangeCallback((sceneName) => this.switchToScene(sceneName));
+        statusScene.init();
+        this.sceneManager.addScene('status', statusScene);
+    }
+
+    private switchToScene(sceneName: string): void {
+        console.log(`シーン遷移: ${sceneName}`);
+        
+        try {
+            this.sceneManager.switchToScene(sceneName);
+        } catch (error) {
+            console.error(`シーン遷移でエラーが発生しました: ${sceneName}`, error);
+        }
     }
 
     private startGame(): void {
