@@ -1,0 +1,76 @@
+{
+  "characterClasses": [
+    {
+      "id": "warrior",
+      "name": "Warrior",
+      "nameJp": "戦士",
+      "description": "物理攻撃に特化した近接戦闘のエキスパート",
+      "initialStats": {
+        "strength": 12,
+        "intelligence": 6,
+        "stamina": 10,
+        "spirit": 7
+      },
+      "levelGrowth": {
+        "strength": 2.5,
+        "intelligence": 1.0,
+        "stamina": 2.0,
+        "spirit": 1.5
+      }
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "nameJp": "魔法使い",
+      "description": "魔法攻撃と知識に秀でた学者タイプ",
+      "initialStats": {
+        "strength": 6,
+        "intelligence": 12,
+        "stamina": 8,
+        "spirit": 10
+      },
+      "levelGrowth": {
+        "strength": 1.0,
+        "intelligence": 2.5,
+        "stamina": 1.5,
+        "spirit": 2.0
+      }
+    },
+    {
+      "id": "rogue",
+      "name": "Rogue",
+      "nameJp": "盗賊",
+      "description": "俊敏性と技巧に優れた影の戦士",
+      "initialStats": {
+        "strength": 10,
+        "intelligence": 8,
+        "stamina": 9,
+        "spirit": 8
+      },
+      "levelGrowth": {
+        "strength": 2.0,
+        "intelligence": 1.8,
+        "stamina": 1.8,
+        "spirit": 1.7
+      }
+    },
+    {
+      "id": "cleric",
+      "name": "Cleric",
+      "nameJp": "僧侶",
+      "description": "回復魔法と精神力に長けた神聖な存在",
+      "initialStats": {
+        "strength": 8,
+        "intelligence": 10,
+        "stamina": 9,
+        "spirit": 12
+      },
+      "levelGrowth": {
+        "strength": 1.5,
+        "intelligence": 2.0,
+        "stamina": 1.8,
+        "spirit": 2.2
+      }
+    }
+  ]
+}
