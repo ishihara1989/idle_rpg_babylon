@@ -1,5 +1,5 @@
 import { MathUtils } from './math';
-import type { CharacterSaveData, CharacterRuntimeStatus } from '../types/common';
+import type { CharacterSaveData, CharacterRuntimeStatus, CharacterStats, CalculatedStats } from '../types/common';
 
 export const StatusCalculations = {
     calculateCharacterRuntimeStatus: (saveData: CharacterSaveData): CharacterRuntimeStatus => {
@@ -35,6 +35,15 @@ export const StatusCalculations = {
             level,
             progress,
             progressPercent
+        };
+    },
+
+    calculateStats: (baseStats: CharacterStats): CalculatedStats => {
+        return {
+            hp: baseStats.stamina * 10,
+            mp: baseStats.spirit * 10,
+            physicalAttack: baseStats.strength * 3,
+            magicAttack: baseStats.intelligence * 3
         };
     }
 };

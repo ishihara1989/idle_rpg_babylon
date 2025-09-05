@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { StatusCalculations } from './statusCalculations';
-import type { CharacterSaveData } from '../types/common';
+import type { CharacterSaveData, CharacterStats } from '../types/common';
 
 describe('StatusCalculations', () => {
   const mockSaveData: CharacterSaveData = {
@@ -108,6 +108,65 @@ describe('StatusCalculations', () => {
       expect(result.level).toBe(2);
       expect(result.progress).toBe(20);
       expect(result.progressPercent).toBeCloseTo(95.24, 1);
+    });
+  });
+
+  describe('calculateStats', () => {
+    const mockStats: CharacterStats = {
+      strength: 10,
+      intelligence: 8,
+      stamina: 12,
+      spirit: 6
+    };
+
+    it('should calculate HP correctly (体力 x 10)', () => {
+      const result = StatusCalculations.calculateStats(mockStats);
+      expect(result.hp).toBe(120); // 12 * 10
+    });
+
+    it('should calculate MP correctly (精神力 x 10)', () => {
+      const result = StatusCalculations.calculateStats(mockStats);
+      expect(result.mp).toBe(60); // 6 * 10
+    });
+
+    it('should calculate physical attack correctly (力 x 3)', () => {
+      const result = StatusCalculations.calculateStats(mockStats);
+      expect(result.physicalAttack).toBe(30); // 10 * 3
+    });
+
+    it('should calculate magic attack correctly (知能 x 3)', () => {
+      const result = StatusCalculations.calculateStats(mockStats);
+      expect(result.magicAttack).toBe(24); // 8 * 3
+    });
+
+    it('should handle zero stats', () => {
+      const zeroStats: CharacterStats = {
+        strength: 0,
+        intelligence: 0,
+        stamina: 0,
+        spirit: 0
+      };
+
+      const result = StatusCalculations.calculateStats(zeroStats);
+      expect(result.hp).toBe(0);
+      expect(result.mp).toBe(0);
+      expect(result.physicalAttack).toBe(0);
+      expect(result.magicAttack).toBe(0);
+    });
+
+    it('should handle high stats', () => {
+      const highStats: CharacterStats = {
+        strength: 100,
+        intelligence: 99,
+        stamina: 80,
+        spirit: 90
+      };
+
+      const result = StatusCalculations.calculateStats(highStats);
+      expect(result.hp).toBe(800); // 80 * 10
+      expect(result.mp).toBe(900); // 90 * 10
+      expect(result.physicalAttack).toBe(300); // 100 * 3
+      expect(result.magicAttack).toBe(297); // 99 * 3
     });
   });
 });

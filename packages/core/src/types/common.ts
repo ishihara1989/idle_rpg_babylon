@@ -24,6 +24,13 @@ export interface CharacterStats {
     spirit: number;        // 精神力
 }
 
+export interface CalculatedStats {
+    hp: number;            // HP (体力 x 10)
+    mp: number;            // MP (精神力 x 10)
+    physicalAttack: number; // 物理攻撃 (力 x 3)
+    magicAttack: number;   // 魔法攻撃 (知能 x 3)
+}
+
 export interface CharacterClass {
     id: string;
     name: string;
