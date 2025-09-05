@@ -32,6 +32,17 @@ export interface CharacterClass {
     initialStats: CharacterStats;
 }
 
+export interface CharacterSaveData {
+    id: string;
+    isUnlocked: boolean;
+    experience: number;
+}
+
+export interface SaveData {
+    characters: CharacterSaveData[];
+}
+
 export interface MasterData {
     characterClasses: CharacterClass[];
+    initialSave: SaveData;
 }

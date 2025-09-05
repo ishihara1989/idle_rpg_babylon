@@ -1,4 +1,4 @@
-import { MasterData, CharacterClass, CharacterStats } from '../types/common';
+import { MasterData, CharacterClass, CharacterStats, SaveData, CharacterSaveData } from '../types/common';
 import { setMasterData } from './masterData';
 
 export class MasterDataLoader {
@@ -19,9 +19,11 @@ export class MasterDataLoader {
 
         try {
             const characterClassesData = await this.loadJson(`${basePath}/characterClasses.json`);
+            const validatedCharacterClasses = this.validateCharacterClasses(characterClassesData.characterClasses);
             
             const masterData: MasterData = {
-                characterClasses: this.validateCharacterClasses(characterClassesData.characterClasses)
+                characterClasses: validatedCharacterClasses,
+                initialSave: this.createInitialSave(validatedCharacterClasses)
             };
 
             setMasterData(masterData);
@@ -99,6 +101,18 @@ export class MasterDataLoader {
             intelligence: stats.intelligence,
             stamina: stats.stamina,
             spirit: stats.spirit
+        };
+    }
+
+    private createInitialSave(characterClasses: CharacterClass[]): SaveData {
+        const characters: CharacterSaveData[] = characterClasses.map(cls => ({
+            id: cls.id,
+            isUnlocked: cls.id === 'warrior',
+            experience: 0
+        }));
+
+        return {
+            characters
         };
     }
 }
