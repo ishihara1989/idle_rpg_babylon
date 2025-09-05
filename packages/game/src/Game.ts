@@ -58,9 +58,41 @@ export class Game {
         console.log(`シーン遷移: ${sceneName}`);
         
         try {
+            // Recreate scene if it doesn't exist or needs to be fresh
+            this.ensureSceneExists(sceneName);
             this.sceneManager.switchToScene(sceneName);
         } catch (error) {
             console.error(`シーン遷移でエラーが発生しました: ${sceneName}`, error);
+        }
+    }
+
+    private ensureSceneExists(sceneName: string): void {
+        const existingScene = this.sceneManager.getScene(sceneName);
+        if (!existingScene) {
+            this.createScene(sceneName);
+        }
+    }
+
+    private createScene(sceneName: string): void {
+        switch (sceneName) {
+            case 'title':
+                const titleScene = new TitleScene(this.engine);
+                titleScene.setSceneChangeCallback((name) => this.switchToScene(name));
+                titleScene.init();
+                this.sceneManager.addScene('title', titleScene);
+                break;
+            case 'mainMenu':
+                const mainMenuScene = new MainMenuScene(this.engine);
+                mainMenuScene.setSceneChangeCallback((name) => this.switchToScene(name));
+                mainMenuScene.init();
+                this.sceneManager.addScene('mainMenu', mainMenuScene);
+                break;
+            case 'status':
+                const statusScene = new StatusScene(this.engine);
+                statusScene.setSceneChangeCallback((name) => this.switchToScene(name));
+                statusScene.init();
+                this.sceneManager.addScene('status', statusScene);
+                break;
         }
     }
 

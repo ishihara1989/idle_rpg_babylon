@@ -11,6 +11,8 @@ export interface ConfirmDialogConfig {
 }
 
 export class ConfirmDialog {
+    private static activeDialogs: ConfirmDialog[] = [];
+    
     private overlay: Rectangle;
     private dialog: Rectangle;
     private config: ConfirmDialogConfig;
@@ -31,6 +33,9 @@ export class ConfirmDialog {
         this.advancedTexture.addControl(this.dialog);
         
         this.createDialogContent();
+        
+        // Track this dialog instance
+        ConfirmDialog.activeDialogs.push(this);
     }
 
     private createOverlay(): Rectangle {
@@ -137,6 +142,13 @@ export class ConfirmDialog {
         if (this.dialog.parent) {
             this.dialog.parent.removeControl(this.dialog);
         }
+        
+        // Remove from active dialogs tracking
+        const index = ConfirmDialog.activeDialogs.indexOf(this);
+        if (index > -1) {
+            ConfirmDialog.activeDialogs.splice(index, 1);
+        }
+        
         this.dispose();
     }
 
@@ -150,5 +162,15 @@ export class ConfirmDialog {
         config: ConfirmDialogConfig
     ): ConfirmDialog {
         return new ConfirmDialog(advancedTexture, config);
+    }
+
+    public static closeAllDialogs(): void {
+        // Create a copy of the array to avoid modification during iteration
+        const dialogsCopy = [...ConfirmDialog.activeDialogs];
+        dialogsCopy.forEach(dialog => dialog.close());
+    }
+
+    public static getActiveDialogCount(): number {
+        return ConfirmDialog.activeDialogs.length;
     }
 }

@@ -18,9 +18,13 @@ export class SceneManager {
             throw new Error(`Scene '${name}' not found`);
         }
 
-        // Deactivate current scene if exists
+        // Properly dispose current scene if exists
         if (this.currentSceneName) {
-            // Could add cleanup logic here if needed
+            const currentScene = this.scenes.get(this.currentSceneName);
+            if (currentScene) {
+                currentScene.dispose();
+                this.scenes.delete(this.currentSceneName);
+            }
         }
 
         this.currentSceneName = name;

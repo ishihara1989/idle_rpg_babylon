@@ -104,16 +104,13 @@ export class StatusScene extends BaseScene {
         this.contentArea.addControl(titleText);
 
         const saveManager = SaveGameManager.getInstance();
-        const saveData = saveManager.getCurrentSaveData();
+        let saveData = saveManager.getCurrentSaveData();
         
         if (!saveData) {
-            const errorText = new TextBlock('errorText');
-            errorText.text = 'セーブデータが見つかりません。';
-            errorText.color = '#e74c3c';
-            errorText.fontSize = 18;
-            errorText.top = '0px';
-            this.contentArea.addControl(errorText);
-            return;
+            saveData = saveManager.loadSaveData();
+            if (!saveData) {
+                saveData = saveManager.createInitialSave();
+            }
         }
 
         const unlockedCharacters = saveManager.getUnlockedCharacters();
@@ -218,6 +215,9 @@ export class StatusScene extends BaseScene {
     }
 
     public dispose(): void {
+        // Close any open dialogs
+        ConfirmDialog.closeAllDialogs();
+        
         this.characterCards.forEach(card => card.dispose());
         this.characterCards = [];
         

@@ -171,6 +171,9 @@ export class MainMenuScene extends BaseScene {
     }
 
     public dispose(): void {
+        // Close any open dialogs
+        ConfirmDialog.closeAllDialogs();
+        
         if (this.sideMenu) {
             this.sideMenu.dispose();
         }
