@@ -1,0 +1,104 @@
+import { MasterData, CharacterClass, CharacterStats } from '../types/common';
+import { setMasterData } from './masterData';
+
+export class MasterDataLoader {
+    private static instance: MasterDataLoader | null = null;
+    private loaded = false;
+
+    static getInstance(): MasterDataLoader {
+        if (!MasterDataLoader.instance) {
+            MasterDataLoader.instance = new MasterDataLoader();
+        }
+        return MasterDataLoader.instance;
+    }
+
+    async loadMasterData(basePath: string = './assets/data'): Promise<MasterData> {
+        if (this.loaded) {
+            throw new Error('Master data has already been loaded');
+        }
+
+        try {
+            const characterClassesData = await this.loadJson(`${basePath}/characterClasses.json`);
+            
+            const masterData: MasterData = {
+                characterClasses: this.validateCharacterClasses(characterClassesData.characterClasses)
+            };
+
+            setMasterData(masterData);
+            this.loaded = true;
+            
+            console.log('Master data loaded successfully');
+            return masterData;
+        } catch (error) {
+            console.error('Failed to load master data:', error);
+            throw error;
+        }
+    }
+
+    private async loadJson(path: string): Promise<any> {
+        try {
+            const response = await fetch(path);
+            if (!response.ok) {
+                throw new Error(`Failed to load ${path}: ${response.status} ${response.statusText}`);
+            }
+            return await response.json();
+        } catch (error) {
+            throw new Error(`Error loading JSON from ${path}: ${error}`);
+        }
+    }
+
+    private validateCharacterClasses(classes: any[]): CharacterClass[] {
+        if (!Array.isArray(classes)) {
+            throw new Error('Character classes must be an array');
+        }
+
+        return classes.map((cls, index) => {
+            if (!cls.id || typeof cls.id !== 'string') {
+                throw new Error(`Character class at index ${index} missing valid id`);
+            }
+            
+            if (!cls.name || typeof cls.name !== 'string') {
+                throw new Error(`Character class ${cls.id} missing valid name`);
+            }
+
+            if (!cls.nameJp || typeof cls.nameJp !== 'string') {
+                throw new Error(`Character class ${cls.id} missing valid nameJp`);
+            }
+            
+            if (!cls.description || typeof cls.description !== 'string') {
+                throw new Error(`Character class ${cls.id} missing valid description`);
+            }
+            
+            if (!cls.initialStats) {
+                throw new Error(`Character class ${cls.id} missing initialStats`);
+            }
+
+            const stats = this.validateCharacterStats(cls.initialStats, cls.id);
+            
+            return {
+                id: cls.id,
+                name: cls.name,
+                nameJp: cls.nameJp,
+                description: cls.description,
+                initialStats: stats
+            };
+        });
+    }
+
+    private validateCharacterStats(stats: any, classId: string): CharacterStats {
+        const requiredStats = ['strength', 'intelligence', 'stamina', 'spirit'];
+        
+        for (const stat of requiredStats) {
+            if (typeof stats[stat] !== 'number' || stats[stat] < 0) {
+                throw new Error(`Character class ${classId} has invalid ${stat} value`);
+            }
+        }
+        
+        return {
+            strength: stats.strength,
+            intelligence: stats.intelligence,
+            stamina: stats.stamina,
+            spirit: stats.spirit
+        };
+    }
+}

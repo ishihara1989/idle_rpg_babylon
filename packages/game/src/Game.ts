@@ -1,4 +1,4 @@
-import { Engine, SceneManager } from '@idle-rpg/core';
+import { Engine, SceneManager, MasterDataLoader } from '@idle-rpg/core';
 import { TitleScene } from './scenes/TitleScene';
 
 export class Game {
@@ -10,12 +10,26 @@ export class Game {
         this.engine = new Engine(canvas, true);
         this.sceneManager = new SceneManager();
         
-        this.init();
+        this.init().catch(error => {
+            console.error('Failed to initialize game:', error);
+        });
     }
 
-    private init(): void {
+    private async init(): Promise<void> {
+        await this.loadMasterData();
         this.setupScenes();
         this.startGame();
+    }
+
+    private async loadMasterData(): Promise<void> {
+        try {
+            const loader = MasterDataLoader.getInstance();
+            await loader.loadMasterData('./assets/data');
+            console.log('Master data loaded successfully');
+        } catch (error) {
+            console.error('Failed to initialize master data:', error);
+            throw error;
+        }
     }
 
     private setupScenes(): void {

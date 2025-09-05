@@ -16,3 +16,22 @@ export interface GameConfig {
     width?: number;
     height?: number;
 }
+
+export interface CharacterStats {
+    strength: number;      // 力
+    intelligence: number;  // 知能
+    stamina: number;       // 体力
+    spirit: number;        // 精神力
+}
+
+export interface CharacterClass {
+    id: string;
+    name: string;
+    nameJp: string;
+    description: string;
+    initialStats: CharacterStats;
+}
+
+export interface MasterData {
+    characterClasses: CharacterClass[];
+}
