@@ -31,12 +31,20 @@ export interface CalculatedStats {
     magicAttack: number;   // 魔法攻撃 (知能 x 3)
 }
 
+export interface LevelGrowthStats {
+    strength: number;      // 力の成長値
+    intelligence: number;  // 知能の成長値
+    stamina: number;       // 体力の成長値
+    spirit: number;        // 精神力の成長値
+}
+
 export interface CharacterClass {
     id: string;
     name: string;
     nameJp: string;
     description: string;
     initialStats: CharacterStats;
+    levelGrowth: LevelGrowthStats;
 }
 
 export interface CharacterSaveData {

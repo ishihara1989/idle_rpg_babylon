@@ -1,4 +1,4 @@
-import { MasterData, CharacterClass, CharacterStats, SaveData, CharacterSaveData } from '../types/common';
+import { MasterData, CharacterClass, CharacterStats, LevelGrowthStats, SaveData, CharacterSaveData } from '../types/common';
 import { setMasterData } from './masterData';
 
 export class MasterDataLoader {
@@ -75,14 +75,20 @@ export class MasterDataLoader {
                 throw new Error(`Character class ${cls.id} missing initialStats`);
             }
 
+            if (!cls.levelGrowth) {
+                throw new Error(`Character class ${cls.id} missing levelGrowth`);
+            }
+
             const stats = this.validateCharacterStats(cls.initialStats, cls.id);
+            const levelGrowth = this.validateLevelGrowthStats(cls.levelGrowth, cls.id);
             
             return {
                 id: cls.id,
                 name: cls.name,
                 nameJp: cls.nameJp,
                 description: cls.description,
-                initialStats: stats
+                initialStats: stats,
+                levelGrowth: levelGrowth
             };
         });
     }
@@ -101,6 +107,23 @@ export class MasterDataLoader {
             intelligence: stats.intelligence,
             stamina: stats.stamina,
             spirit: stats.spirit
+        };
+    }
+
+    private validateLevelGrowthStats(levelGrowth: any, classId: string): LevelGrowthStats {
+        const requiredStats = ['strength', 'intelligence', 'stamina', 'spirit'];
+        
+        for (const stat of requiredStats) {
+            if (typeof levelGrowth[stat] !== 'number' || levelGrowth[stat] < 0) {
+                throw new Error(`Character class ${classId} has invalid level growth ${stat} value`);
+            }
+        }
+        
+        return {
+            strength: levelGrowth.strength,
+            intelligence: levelGrowth.intelligence,
+            stamina: levelGrowth.stamina,
+            spirit: levelGrowth.spirit
         };
     }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { StatusCalculations } from './statusCalculations';
-import type { CharacterSaveData, CharacterStats } from '../types/common';
+import type { CharacterSaveData, CharacterStats, LevelGrowthStats } from '../types/common';
 
 describe('StatusCalculations', () => {
   const mockSaveData: CharacterSaveData = {
@@ -167,6 +167,137 @@ describe('StatusCalculations', () => {
       expect(result.mp).toBe(900); // 90 * 10
       expect(result.physicalAttack).toBe(300); // 100 * 3
       expect(result.magicAttack).toBe(297); // 99 * 3
+    });
+  });
+
+  describe('calculateStatsWithLevel', () => {
+    const warriorStats: CharacterStats = {
+      strength: 15,
+      intelligence: 8,
+      stamina: 14,
+      spirit: 6
+    };
+
+    const warriorGrowth: LevelGrowthStats = {
+      strength: 3.2,
+      intelligence: 1.1,
+      stamina: 2.8,
+      spirit: 0.9
+    };
+
+    it('should return initial stats for level 1', () => {
+      const result = StatusCalculations.calculateStatsWithLevel(warriorStats, warriorGrowth, 1);
+
+      expect(result.strength).toBe(15);
+      expect(result.intelligence).toBe(8);
+      expect(result.stamina).toBe(14);
+      expect(result.spirit).toBe(6);
+    });
+
+    it('should calculate stats correctly for level 2', () => {
+      const result = StatusCalculations.calculateStatsWithLevel(warriorStats, warriorGrowth, 2);
+
+      expect(result.strength).toBe(18); // 15 + floor(3.2 * 1)
+      expect(result.intelligence).toBe(9); // 8 + floor(1.1 * 1)
+      expect(result.stamina).toBe(16); // 14 + floor(2.8 * 1)
+      expect(result.spirit).toBe(6); // 6 + floor(0.9 * 1)
+    });
+
+    it('should calculate stats correctly for level 5', () => {
+      const result = StatusCalculations.calculateStatsWithLevel(warriorStats, warriorGrowth, 5);
+
+      expect(result.strength).toBe(27); // 15 + floor(3.2 * 4)
+      expect(result.intelligence).toBe(12); // 8 + floor(1.1 * 4)
+      expect(result.stamina).toBe(25); // 14 + floor(2.8 * 4)
+      expect(result.spirit).toBe(9); // 6 + floor(0.9 * 4)
+    });
+
+    it('should calculate stats correctly for level 10', () => {
+      const result = StatusCalculations.calculateStatsWithLevel(warriorStats, warriorGrowth, 10);
+
+      expect(result.strength).toBe(43); // 15 + floor(3.2 * 9)
+      expect(result.intelligence).toBe(17); // 8 + floor(1.1 * 9)
+      expect(result.stamina).toBe(39); // 14 + floor(2.8 * 9)
+      expect(result.spirit).toBe(14); // 6 + floor(0.9 * 9)
+    });
+
+    it('should handle mage growth pattern correctly', () => {
+      const mageStats: CharacterStats = {
+        strength: 6,
+        intelligence: 15,
+        stamina: 8,
+        spirit: 14
+      };
+
+      const mageGrowth: LevelGrowthStats = {
+        strength: 0.8,
+        intelligence: 3.4,
+        stamina: 1.2,
+        spirit: 3.0
+      };
+
+      const result = StatusCalculations.calculateStatsWithLevel(mageStats, mageGrowth, 5);
+
+      expect(result.strength).toBe(9); // 6 + floor(0.8 * 4)
+      expect(result.intelligence).toBe(28); // 15 + floor(3.4 * 4)
+      expect(result.stamina).toBe(12); // 8 + floor(1.2 * 4)
+      expect(result.spirit).toBe(26); // 14 + floor(3.0 * 4)
+    });
+
+    it('should handle enchantress growth pattern correctly', () => {
+      const enchantressStats: CharacterStats = {
+        strength: 5,
+        intelligence: 16,
+        stamina: 7,
+        spirit: 15
+      };
+
+      const enchantressGrowth: LevelGrowthStats = {
+        strength: 0.6,
+        intelligence: 3.6,
+        stamina: 1.0,
+        spirit: 3.2
+      };
+
+      const result = StatusCalculations.calculateStatsWithLevel(enchantressStats, enchantressGrowth, 10);
+
+      expect(result.strength).toBe(10); // 5 + floor(0.6 * 9)
+      expect(result.intelligence).toBe(48); // 16 + floor(3.6 * 9)
+      expect(result.stamina).toBe(16); // 7 + floor(1.0 * 9)
+      expect(result.spirit).toBe(43); // 15 + floor(3.2 * 9)
+    });
+
+    it('should handle fractional growth values correctly', () => {
+      const testStats: CharacterStats = {
+        strength: 10,
+        intelligence: 10,
+        stamina: 10,
+        spirit: 10
+      };
+
+      const testGrowth: LevelGrowthStats = {
+        strength: 1.7,
+        intelligence: 2.3,
+        stamina: 0.5,
+        spirit: 3.9
+      };
+
+      const result = StatusCalculations.calculateStatsWithLevel(testStats, testGrowth, 3);
+
+      expect(result.strength).toBe(13); // 10 + floor(1.7 * 2)
+      expect(result.intelligence).toBe(14); // 10 + floor(2.3 * 2)
+      expect(result.stamina).toBe(11); // 10 + floor(0.5 * 2)
+      expect(result.spirit).toBe(17); // 10 + floor(3.9 * 2)
+    });
+
+    it('should work with calculateStats for full stat calculations', () => {
+      const level5Stats = StatusCalculations.calculateStatsWithLevel(warriorStats, warriorGrowth, 5);
+      const derivedStats = StatusCalculations.calculateStats(level5Stats);
+
+      expect(derivedStats.hp).toBe(250); // 25 * 10
+      expect(derivedStats.mp).toBe(90); // 9 * 10
+      expect(derivedStats.physicalAttack).toBe(81); // 27 * 3
+      expect(derivedStats.magicAttack).toBe(36); // 12 * 3
     });
   });
 });

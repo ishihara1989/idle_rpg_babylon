@@ -1,5 +1,5 @@
 import { MathUtils } from './math';
-import type { CharacterSaveData, CharacterRuntimeStatus, CharacterStats, CalculatedStats } from '../types/common';
+import type { CharacterSaveData, CharacterRuntimeStatus, CharacterStats, LevelGrowthStats, CalculatedStats } from '../types/common';
 
 export const StatusCalculations = {
     calculateCharacterRuntimeStatus: (saveData: CharacterSaveData): CharacterRuntimeStatus => {
@@ -35,6 +35,17 @@ export const StatusCalculations = {
             level,
             progress,
             progressPercent
+        };
+    },
+
+    calculateStatsWithLevel: (initialStats: CharacterStats, levelGrowth: LevelGrowthStats, level: number): CharacterStats => {
+        const levelBonus = level - 1; // No bonus at level 1
+        
+        return {
+            strength: Math.floor(initialStats.strength + (levelGrowth.strength * levelBonus)),
+            intelligence: Math.floor(initialStats.intelligence + (levelGrowth.intelligence * levelBonus)),
+            stamina: Math.floor(initialStats.stamina + (levelGrowth.stamina * levelBonus)),
+            spirit: Math.floor(initialStats.spirit + (levelGrowth.spirit * levelBonus))
         };
     },
 
