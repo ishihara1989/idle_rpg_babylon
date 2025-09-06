@@ -13,7 +13,7 @@ export class Game {
         this.engine = new Engine(canvas, true);
         this.sceneManager = new SceneManager();
         this.dataSyncManager = new DataSyncManager();
-        
+
         this.init().catch(error => {
             console.error('Failed to initialize game:', error);
         });
@@ -55,16 +55,16 @@ export class Game {
         }
     }
 
-    private async handleDataChange(event: DataChangeEvent): Promise<void> {
+    private async handleDataChange(_event: DataChangeEvent): Promise<void> {
         try {
             console.log('Reloading master data due to external changes...');
-            
+
             const loader = MasterDataLoader.getInstance();
             await loader.reloadMasterData('./assets/data');
-            
+
             // Optionally refresh current scene or show notification
             this.showDataUpdateNotification();
-            
+
             console.log('Master data reloaded successfully');
         } catch (error) {
             console.error('Failed to reload master data:', error);
@@ -87,9 +87,9 @@ export class Game {
             font-family: Arial, sans-serif;
             font-size: 14px;
         `;
-        
+
         document.body.appendChild(notification);
-        
+
         setTimeout(() => {
             document.body.removeChild(notification);
         }, 3000);
@@ -117,7 +117,7 @@ export class Game {
 
     private switchToScene(sceneName: string): void {
         console.log(`シーン遷移: ${sceneName}`);
-        
+
         try {
             // Recreate scene if it doesn't exist or needs to be fresh
             this.ensureSceneExists(sceneName);
@@ -160,7 +160,7 @@ export class Game {
     private startGame(): void {
         // Switch to title scene
         this.sceneManager.switchToScene('title');
-        
+
         // Start the render loop
         this.engine.startRenderLoop();
     }
