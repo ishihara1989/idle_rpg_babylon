@@ -1,0 +1,112 @@
+{
+  "characterClasses": [
+    {
+      "id": "warrior",
+      "name": "Warrior",
+      "nameJp": "戦士",
+      "description": "A mighty warrior skilled in physical combat. High strength and stamina make them formidable fighters.",
+      "initialStats": {
+        "strength": 15,
+        "intelligence": 6,
+        "stamina": 14,
+        "spirit": 8
+      },
+      "levelGrowth": {
+        "strength": 3.2,
+        "intelligence": 1.1,
+        "stamina": 2.8,
+        "spirit": 0.9
+      }
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "nameJp": "魔法使い",
+      "description": "A master of arcane arts. High intelligence and spirit grant powerful magical abilities.",
+      "initialStats": {
+        "strength": 6,
+        "intelligence": 15,
+        "stamina": 8,
+        "spirit": 14
+      },
+      "levelGrowth": {
+        "strength": 0.8,
+        "intelligence": 3.4,
+        "stamina": 1.2,
+        "spirit": 3
+      }
+    },
+    {
+      "id": "paladin",
+      "name": "Paladin",
+      "nameJp": "パラディン",
+      "description": "A holy knight combining martial prowess with divine magic. Balanced stats with strong defense and healing abilities.",
+      "initialStats": {
+        "strength": 12,
+        "intelligence": 10,
+        "stamina": 13,
+        "spirit": 11
+      },
+      "levelGrowth": {
+        "strength": 2.4,
+        "intelligence": 2.2,
+        "stamina": 2.6,
+        "spirit": 2.3
+      }
+    },
+    {
+      "id": "ninja",
+      "name": "Ninja",
+      "nameJp": "忍者",
+      "description": "A swift shadow warrior specializing in stealth and agility. Moderate stats with emphasis on speed and cunning.",
+      "initialStats": {
+        "strength": 11,
+        "intelligence": 12,
+        "stamina": 10,
+        "spirit": 9
+      },
+      "levelGrowth": {
+        "strength": 1.9,
+        "intelligence": 2.1,
+        "stamina": 1.8,
+        "spirit": 1.7
+      }
+    },
+    {
+      "id": "enchantress",
+      "name": "Enchantress",
+      "nameJp": "エンチャントレス",
+      "description": "A mystic weaver of charms and illusions. High intelligence and spirit with focus on support magic.",
+      "initialStats": {
+        "strength": 5,
+        "intelligence": 16,
+        "stamina": 7,
+        "spirit": 15
+      },
+      "levelGrowth": {
+        "strength": 0.6,
+        "intelligence": 3.6,
+        "stamina": 1,
+        "spirit": 3.2
+      }
+    },
+    {
+      "id": "miko",
+      "name": "Miko",
+      "nameJp": "巫女",
+      "description": "A shrine maiden blessed with spiritual powers. Exceptional spirit and intelligence for divine magic and purification.",
+      "initialStats": {
+        "strength": 7,
+        "intelligence": 13,
+        "stamina": 9,
+        "spirit": 16
+      },
+      "levelGrowth": {
+        "strength": 0.7,
+        "intelligence": 2.8,
+        "stamina": 1.1,
+        "spirit": 3.8
+      }
+    }
+  ]
+}

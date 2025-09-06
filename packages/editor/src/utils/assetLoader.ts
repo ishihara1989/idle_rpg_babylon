@@ -1,4 +1,5 @@
 import { CharacterClass } from '@idle-rpg/core';
+import { DataSyncManager } from './fileSystemManager';
 
 export interface AssetLoadResult<T> {
     success: boolean;
@@ -13,6 +14,11 @@ export interface AssetSaveResult {
 
 export class AssetLoader {
     private cache = new Map<string, any>();
+    private dataSyncManager: DataSyncManager;
+
+    constructor() {
+        this.dataSyncManager = new DataSyncManager();
+    }
     
     async loadCharacterClasses(basePath: string = './assets/data'): Promise<AssetLoadResult<CharacterClass[]>> {
         const cacheKey = `characterClasses_${basePath}`;
@@ -94,6 +100,16 @@ export class AssetLoader {
                 error: `Error saving character classes: ${error}`
             };
         }
+    }
+
+    async saveCharacterClassesToShared(characterClasses: CharacterClass[]): Promise<AssetSaveResult> {
+        const data = { characterClasses };
+        const success = await this.dataSyncManager.saveData(data, 'characterClasses.json', {
+            useSharedDirectory: true,
+            downloadFallback: true
+        });
+
+        return { success };
     }
 
     downloadAsJSON(data: any, filename: string): void {

@@ -17,24 +17,47 @@ export class MasterDataLoader {
             throw new Error('Master data has already been loaded');
         }
 
-        try {
-            const characterClassesData = await this.loadJson(`${basePath}/characterClasses.json`);
-            const validatedCharacterClasses = this.validateCharacterClasses(characterClassesData.characterClasses);
-            
-            const masterData: MasterData = {
-                characterClasses: validatedCharacterClasses,
-                initialSave: this.createInitialSave(validatedCharacterClasses)
-            };
+        // Try to load from shared data first, fallback to local assets
+        const paths = [
+            `./shared-data/characterClasses.json`,
+            `${basePath}/characterClasses.json`
+        ];
 
-            setMasterData(masterData);
-            this.loaded = true;
-            
-            console.log('Master data loaded successfully');
-            return masterData;
-        } catch (error) {
-            console.error('Failed to load master data:', error);
-            throw error;
+        let masterData: MasterData | null = null;
+        let loadSource = 'unknown';
+
+        for (const path of paths) {
+            try {
+                const characterClassesData = await this.loadJson(path);
+                const validatedCharacterClasses = this.validateCharacterClasses(characterClassesData.characterClasses);
+                
+                masterData = {
+                    characterClasses: validatedCharacterClasses,
+                    initialSave: this.createInitialSave(validatedCharacterClasses)
+                };
+
+                loadSource = path.includes('shared-data') ? 'shared' : 'local';
+                console.log(`Master data loaded successfully from ${loadSource} source: ${path}`);
+                break;
+            } catch (error) {
+                console.debug(`Failed to load from ${path}:`, error);
+                continue;
+            }
         }
+
+        if (!masterData) {
+            throw new Error('Failed to load master data from any source');
+        }
+
+        setMasterData(masterData);
+        this.loaded = true;
+        
+        return masterData;
+    }
+
+    async reloadMasterData(basePath: string = './assets/data'): Promise<MasterData> {
+        this.loaded = false;
+        return this.loadMasterData(basePath);
     }
 
     private async loadJson(path: string): Promise<any> {
