@@ -83,3 +83,44 @@ export interface MasterData {
     enemies: Enemy[];
     initialSave: SaveData;
 }
+
+export interface BattleUnit {
+    id: string;
+    name: string;
+    nameJp: string;
+    currentHp: number;
+    maxHp: number;
+    attack: number;
+    isAlive: boolean;
+    team: 'ally' | 'enemy';
+    lastAttackTime?: number;
+    attackInterval: number;
+}
+
+export interface BattleConfig {
+    allies: Array<{
+        characterClassId: string;
+        level: number;
+    }>;
+    enemies: Array<{
+        enemyId: string;
+    }>;
+}
+
+export interface BattleState {
+    allies: BattleUnit[];
+    enemies: BattleUnit[];
+    isActive: boolean;
+    startTime: number;
+    currentTime: number;
+    logs: BattleLog[];
+}
+
+export interface BattleLog {
+    timestamp: number;
+    type: 'attack' | 'defeat' | 'victory' | 'start';
+    attackerId?: string;
+    targetId?: string;
+    damage?: number;
+    message: string;
+}

@@ -15,3 +15,6 @@ export * from './types';
 
 // Master data exports
 export * from './data';
+
+// Battle system exports
+export * from './battle/BattleEngine';

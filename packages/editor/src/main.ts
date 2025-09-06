@@ -1,6 +1,7 @@
 import { Editor } from './Editor';
 import { CharacterClassEditMode } from './modes/CharacterClassEditMode';
 import { EnemyEditMode } from './modes/EnemyEditMode';
+import { BattleSimulatorMode } from './modes/BattleSimulatorMode';
 
 class ToolbarManager {
     private modeTabsContainer: HTMLElement;
@@ -82,8 +83,10 @@ async function initializeEditor(): Promise<void> {
         // Register available modes
         const characterClassEditMode = new CharacterClassEditMode();
         const enemyEditMode = new EnemyEditMode();
+        const battleSimulatorMode = new BattleSimulatorMode(editor.getScene());
         editor.registerMode(characterClassEditMode);
         editor.registerMode(enemyEditMode);
+        editor.registerMode(battleSimulatorMode);
         
         // Setup toolbar management
         const toolbarManager = new ToolbarManager(editor);
