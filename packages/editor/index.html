@@ -24,6 +24,40 @@
             height: 40px;
             background: #1e1e1e;
             border-bottom: 1px solid #3c3c3c;
+            display: flex;
+            align-items: center;
+        }
+        
+        .toolbar-title {
+            margin: 8px 16px;
+            flex: 1;
+        }
+        
+        .mode-tabs {
+            display: flex;
+            height: 100%;
+        }
+        
+        .mode-tab {
+            padding: 0 16px;
+            background: transparent;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+        
+        .mode-tab:hover {
+            background: #2d2d2d;
+            color: white;
+        }
+        
+        .mode-tab.active {
+            color: #007acc;
+            border-bottom-color: #007acc;
+            background: #2d2d2d;
         }
         
         .main-content {
@@ -46,7 +80,10 @@
 <body>
     <div id="app">
         <div class="toolbar">
-            <h3 style="margin: 8px 16px;">Idle RPG Editor</h3>
+            <h3 class="toolbar-title">Idle RPG Editor</h3>
+            <div class="mode-tabs" id="mode-tabs">
+                <!-- Mode tabs will be populated by JavaScript -->
+            </div>
         </div>
         <div class="main-content">
             <div class="sidebar">
