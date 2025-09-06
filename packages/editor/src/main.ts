@@ -2,6 +2,7 @@ import { Editor } from './Editor';
 import { CharacterClassEditMode } from './modes/CharacterClassEditMode';
 import { EnemyEditMode } from './modes/EnemyEditMode';
 import { BattleSimulatorMode } from './modes/BattleSimulatorMode';
+import { MasterDataLoader } from '@idle-rpg/core';
 
 class ToolbarManager {
     private modeTabsContainer: HTMLElement;
@@ -76,6 +77,12 @@ class ToolbarManager {
 async function initializeEditor(): Promise<void> {
     try {
         console.log('Idle RPG Editor starting...');
+        
+        // Initialize master data first
+        console.log('Loading master data...');
+        const masterDataLoader = MasterDataLoader.getInstance();
+        await masterDataLoader.loadMasterData();
+        console.log('Master data loaded successfully');
         
         // Create editor instance
         const editor = new Editor();

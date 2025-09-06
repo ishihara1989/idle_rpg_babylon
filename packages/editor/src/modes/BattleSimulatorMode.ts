@@ -30,15 +30,23 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private loadMasterData(): void {
+        console.log('BattleSimulatorMode: Loading master data...');
         const masterData = getMasterData();
         if (masterData) {
             this.characterClasses = masterData.characterClasses;
             this.enemies = masterData.enemies;
+            console.log(`BattleSimulatorMode: Loaded ${this.characterClasses.length} character classes, ${this.enemies.length} enemies`);
+        } else {
+            console.warn('BattleSimulatorMode: Master data not available - using empty arrays');
+            this.characterClasses = [];
+            this.enemies = [];
         }
     }
 
     onActivate(): void {
         console.log('Battle Simulator Mode activated');
+        // Re-check master data in case it was loaded after construction
+        this.loadMasterData();
         this.setupDefaultConfigs();
     }
 
@@ -57,16 +65,28 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private setupDefaultConfigs(): void {
+        console.log(`BattleSimulatorMode: Setting up default configs with ${this.characterClasses.length} character classes, ${this.enemies.length} enemies`);
+        
         if (this.characterClasses.length > 0 && this.allyConfigs.length === 0) {
             this.allyConfigs = [
                 { characterClassId: this.characterClasses[0].id, level: 1 }
             ];
+            console.log(`BattleSimulatorMode: Added default ally config: ${this.characterClasses[0].nameJp} (Level 1)`);
         }
         
         if (this.enemies.length > 0 && this.enemyConfigs.length === 0) {
             this.enemyConfigs = [
                 { enemyId: this.enemies[0].id }
             ];
+            console.log(`BattleSimulatorMode: Added default enemy config: ${this.enemies[0].nameJp}`);
+        }
+        
+        if (this.characterClasses.length === 0) {
+            console.warn('BattleSimulatorMode: No character classes available - battle simulator will not work properly');
+        }
+        
+        if (this.enemies.length === 0) {
+            console.warn('BattleSimulatorMode: No enemies available - battle simulator will not work properly');
         }
     }
 
@@ -173,10 +193,11 @@ export class BattleSimulatorMode extends BaseEditorMode {
         sidebarElement.innerHTML = `
             <style>
                 .battle-simulator-controls {
-                    padding: 16px;
+                    padding: 12px;
                     height: 100%;
                     display: flex;
                     flex-direction: column;
+                    box-sizing: border-box;
                 }
                 .battle-simulator-controls h3, .battle-simulator-controls h4 {
                     margin: 0 0 12px 0;
@@ -189,6 +210,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
                     max-height: 180px;
                     overflow-y: auto;
                     margin-bottom: 8px;
+                    padding-right: 4px; /* For scrollbar */
                 }
                 .battle-simulator-controls .config-item {
                     margin-bottom: 8px;
@@ -209,21 +231,23 @@ export class BattleSimulatorMode extends BaseEditorMode {
                     background: #1e1e1e;
                     color: white;
                     border: 1px solid #3c3c3c;
-                    padding: 4px 8px;
+                    padding: 6px 8px;
                     border-radius: 4px;
                 }
                 .battle-simulator-controls .config-item-row select,
                 .battle-simulator-controls .config-item-row input {
                     flex: 1;
+                    min-width: 50px; /* Prevent shrinking too much */
                 }
                 .battle-simulator-controls .config-item-row label {
                     width: 40px;
                     font-size: 12px;
+                    flex-shrink: 0;
                 }
                 .battle-simulator-controls .config-item-row button,
-                .battle-simulator-controls .section > button {
+                .battle-simulator-controls .action-buttons button {
                     flex-shrink: 0;
-                    padding: 4px 8px;
+                    padding: 6px 10px;
                     background: #0e639c;
                     border: none;
                     color: white;
@@ -231,20 +255,32 @@ export class BattleSimulatorMode extends BaseEditorMode {
                     cursor: pointer;
                     font-size: 12px;
                 }
-                 .battle-simulator-controls .section > button {
+                 .battle-simulator-controls .add-button {
                     width: 100%;
                     padding: 8px;
+                    background: #3a3a3a;
                  }
                 .battle-simulator-controls .config-item-row button:hover,
-                .battle-simulator-controls .section > button:hover {
+                .battle-simulator-controls .action-buttons button:hover,
+                .battle-simulator-controls .add-button:hover {
                     background: #1177bb;
+                }
+                .battle-simulator-controls .add-button:hover {
+                    background: #4a4a4a;
                 }
                 .battle-simulator-controls .ally-level-input {
                     margin-top: 8px;
                 }
+                .battle-simulator-controls .action-buttons {
+                    display: flex;
+                    gap: 8px;
+                }
+                .battle-simulator-controls .action-buttons button {
+                    flex: 1;
+                }
                 .battle-teams {
                     display: flex;
-                    gap: 16px;
+                    gap: 12px;
                 }
                 .team { flex: 1; }
                 .unit {
@@ -255,7 +291,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 .unit.defeated { opacity: 0.5; background-color: #222; }
                 .unit-name { font-weight: bold; color: #eee; }
                 .battle-log-container {
-                    height: 200px; overflow-y: auto;
+                    height: 150px; overflow-y: auto;
                     background: #1e1e1e; border: 1px solid #3c3c3c; border-radius: 4px;
                     padding: 8px; font-size: 12px;
                 }
@@ -266,28 +302,40 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 
                 <div class="section">
                     <h4>味方設定 (1-6体)</h4>
-                    <div id="ally-config" class="config-list">
-                        ${this.renderAllyConfig()}
-                    </div>
-                    <button id="add-ally" ${this.allyConfigs.length >= 6 ? 'disabled' : ''}>味方を追加</button>
+                    ${this.characterClasses.length > 0 ? `
+                        <div id="ally-config" class="config-list">
+                            ${this.renderAllyConfig()}
+                        </div>
+                        <button id="add-ally" class="add-button" ${this.allyConfigs.length >= 6 ? 'disabled' : ''}>味方を追加</button>
+                    ` : `
+                        <div style="color: #f48771; padding: 8px; font-size: 12px;">
+                            キャラクタークラスのデータが読み込まれていません
+                        </div>
+                    `}
                 </div>
 
                 <div class="section">
                     <h4>敵設定 (1-16体)</h4>
-                    <div id="enemy-config" class="config-list">
-                        ${this.renderEnemyConfig()}
-                    </div>
-                    <button id="add-enemy" ${this.enemyConfigs.length >= 16 ? 'disabled' : ''}>敵を追加</button>
+                    ${this.enemies.length > 0 ? `
+                        <div id="enemy-config" class="config-list">
+                            ${this.renderEnemyConfig()}
+                        </div>
+                        <button id="add-enemy" class="add-button" ${this.enemyConfigs.length >= 16 ? 'disabled' : ''}>敵を追加</button>
+                    ` : `
+                        <div style="color: #f48771; padding: 8px; font-size: 12px;">
+                            敵のデータが読み込まれていません
+                        </div>
+                    `}
                 </div>
 
-                <div class="section" style="display: flex; gap: 8px;">
-                    <button id="start-battle" ${this.battleEngine?.isActive() ? 'disabled' : ''}>戦闘開始</button>
+                <div class="section action-buttons">
+                    <button id="start-battle" ${this.battleEngine?.isActive() || this.characterClasses.length === 0 || this.enemies.length === 0 ? 'disabled' : ''}>戦闘開始</button>
                     <button id="stop-battle" ${!this.battleEngine?.isActive() ? 'disabled' : ''}>戦闘停止</button>
                 </div>
 
-                <div class="section" style="flex: 1; display: flex; flex-direction: column;">
+                <div class="section" style="flex: 1; display: flex; flex-direction: column; min-height: 100px;">
                     <h4>戦闘状況</h4>
-                    <div id="battle-status" style="flex: 1; overflow-y: auto;"></div>
+                    <div id="battle-status" style="flex: 1; overflow-y: auto; padding-right: 4px;"></div>
                 </div>
 
                 <div class="section">
