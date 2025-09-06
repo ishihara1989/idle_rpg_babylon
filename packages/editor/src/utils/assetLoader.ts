@@ -20,7 +20,7 @@ export class AssetLoader {
         this.dataSyncManager = new DataSyncManager();
     }
     
-    async loadCharacterClasses(basePath: string = './assets/data'): Promise<AssetLoadResult<CharacterClass[]>> {
+    async loadCharacterClasses(basePath: string = './shared-data/MasterData'): Promise<AssetLoadResult<CharacterClass[]>> {
         const cacheKey = `characterClasses_${basePath}`;
         
         if (this.cache.has(cacheKey)) {
@@ -65,7 +65,7 @@ export class AssetLoader {
 
     async saveCharacterClasses(
         characterClasses: CharacterClass[], 
-        basePath: string = './assets/data'
+        basePath: string = './shared-data/MasterData'
     ): Promise<AssetSaveResult> {
         try {
             const jsonData = {
@@ -127,7 +127,7 @@ export class AssetLoader {
         URL.revokeObjectURL(url);
     }
 
-    async loadEnemies(basePath: string = './assets/data'): Promise<AssetLoadResult<Enemy[]>> {
+    async loadEnemies(basePath: string = './shared-data/MasterData'): Promise<AssetLoadResult<Enemy[]>> {
         const cacheKey = `enemies_${basePath}`;
         
         if (this.cache.has(cacheKey)) {
@@ -172,7 +172,7 @@ export class AssetLoader {
 
     async saveEnemies(
         enemies: Enemy[], 
-        basePath: string = './assets/data'
+        basePath: string = './shared-data/MasterData'
     ): Promise<AssetSaveResult> {
         try {
             const jsonData = {

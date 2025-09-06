@@ -6,7 +6,7 @@ export interface FileSystemAccess {
 export class FileSystemManager implements FileSystemAccess {
     private sharedDataPath: string;
     
-    constructor(sharedDataPath: string = '../../shared-data') {
+    constructor(sharedDataPath: string = '../../shared-data/MasterData') {
         this.sharedDataPath = sharedDataPath;
     }
 
@@ -108,6 +108,7 @@ export class DataSyncManager {
     }): Promise<boolean> {
         const { useSharedDirectory = true, downloadFallback = true } = options || {};
 
+        // Always prioritize shared directory saving for predetermined paths
         if (useSharedDirectory) {
             const success = await this.fileSystemManager.saveToSharedData(data, filename);
             if (success) {
@@ -116,16 +117,7 @@ export class DataSyncManager {
             }
         }
 
-        // File System Access API での保存を試行
-        if (this.fileSystemManager.isSupported()) {
-            const success = await this.fileSystemManager.saveToFileSystem(data, filename);
-            if (success) {
-                this.notifyDataChanged();
-                return true;
-            }
-        }
-
-        // フォールバック: ダウンロード
+        // フォールバック: ダウンロード (skip file system access dialog)
         if (downloadFallback) {
             this.fileSystemManager.downloadAsJSON(data, filename);
             return true;

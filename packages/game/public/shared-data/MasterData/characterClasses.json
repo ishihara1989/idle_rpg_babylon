@@ -7,9 +7,9 @@
       "description": "A mighty warrior skilled in physical combat. High strength and stamina make them formidable fighters.",
       "initialStats": {
         "strength": 15,
-        "intelligence": 8,
+        "intelligence": 6,
         "stamina": 14,
-        "spirit": 6
+        "spirit": 8
       },
       "levelGrowth": {
         "strength": 3.2,
@@ -33,7 +33,7 @@
         "strength": 0.8,
         "intelligence": 3.4,
         "stamina": 1.2,
-        "spirit": 3.0
+        "spirit": 3
       }
     },
     {
@@ -86,7 +86,7 @@
       "levelGrowth": {
         "strength": 0.6,
         "intelligence": 3.6,
-        "stamina": 1.0,
+        "stamina": 1,
         "spirit": 3.2
       }
     },

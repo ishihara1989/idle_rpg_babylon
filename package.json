@@ -11,7 +11,8 @@
     "build": "pnpm -r build",
     "clean": "pnpm -r clean",
     "lint": "pnpm -r lint",
-    "type-check": "pnpm -r type-check"
+    "type-check": "pnpm -r type-check",
+    "sync-data": "node scripts/sync-master-data.js"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

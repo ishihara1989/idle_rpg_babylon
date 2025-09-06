@@ -17,14 +17,14 @@ export class MasterDataLoader {
             throw new Error('Master data has already been loaded');
         }
 
-        // Try to load from shared data first, fallback to local assets
+        // Try to load from shared data first, then fallback to local assets
         const characterClassesPaths = [
-            `./shared-data/characterClasses.json`,
+            `./shared-data/MasterData/characterClasses.json`,
             `${basePath}/characterClasses.json`
         ];
 
         const enemiesPaths = [
-            `./shared-data/enemies.json`,
+            `./shared-data/MasterData/enemies.json`,
             `${basePath}/enemies.json`
         ];
 

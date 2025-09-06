@@ -67,10 +67,10 @@ export class CharacterClassEditMode extends BaseEditorMode {
                 
                 <div class="editor-actions">
                     <button id="save-shared-btn" class="action-btn save-shared ${this.hasUnsavedChanges ? 'save-needed' : ''}">
-                        ${this.hasUnsavedChanges ? 'Save to Shared*' : 'Save to Shared'}
+                        ${this.hasUnsavedChanges ? 'Save Changes*' : 'Save'}
                     </button>
                     <button id="save-all-btn" class="action-btn ${this.hasUnsavedChanges ? 'save-needed' : ''}">
-                        ${this.hasUnsavedChanges ? 'Download*' : 'Download JSON'}
+                        ${this.hasUnsavedChanges ? 'Export*' : 'Export JSON'}
                     </button>
                     <button id="reload-btn" class="action-btn">Reload Data</button>
                 </div>
@@ -294,13 +294,13 @@ export class CharacterClassEditMode extends BaseEditorMode {
     private updateSaveButtonState(): void {
         const saveSharedBtn = this.sidebarElement?.querySelector('#save-shared-btn') as HTMLButtonElement;
         if (saveSharedBtn) {
-            saveSharedBtn.textContent = this.hasUnsavedChanges ? 'Save to Shared*' : 'Save to Shared';
+            saveSharedBtn.textContent = this.hasUnsavedChanges ? 'Save Changes*' : 'Save';
             saveSharedBtn.className = `action-btn save-shared ${this.hasUnsavedChanges ? 'save-needed' : ''}`;
         }
 
         const saveBtn = this.sidebarElement?.querySelector('#save-all-btn') as HTMLButtonElement;
         if (saveBtn) {
-            saveBtn.textContent = this.hasUnsavedChanges ? 'Download*' : 'Download JSON';
+            saveBtn.textContent = this.hasUnsavedChanges ? 'Export*' : 'Export JSON';
             saveBtn.className = `action-btn ${this.hasUnsavedChanges ? 'save-needed' : ''}`;
         }
     }
@@ -312,10 +312,10 @@ export class CharacterClassEditMode extends BaseEditorMode {
             if (result.success) {
                 this.hasUnsavedChanges = false;
                 this.updateSaveButtonState();
-                console.log('Character classes saved to shared directory successfully');
+                console.log('Character classes saved to MasterData directory successfully');
             } else {
-                console.error('Failed to save to shared directory:', result.error);
-                alert('Failed to save to shared directory. Please try again.');
+                console.error('Failed to save to MasterData directory:', result.error);
+                alert('Failed to save to MasterData directory. Please try again.');
             }
         } catch (error) {
             console.error('Failed to save character classes:', error);
