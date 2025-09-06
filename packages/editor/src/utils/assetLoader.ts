@@ -1,4 +1,4 @@
-import { CharacterClass } from '@idle-rpg/core';
+import { CharacterClass, Enemy } from '@idle-rpg/core';
 import { DataSyncManager } from './fileSystemManager';
 
 export interface AssetLoadResult<T> {
@@ -125,6 +125,95 @@ export class AssetLoader {
         document.body.removeChild(link);
         
         URL.revokeObjectURL(url);
+    }
+
+    async loadEnemies(basePath: string = './assets/data'): Promise<AssetLoadResult<Enemy[]>> {
+        const cacheKey = `enemies_${basePath}`;
+        
+        if (this.cache.has(cacheKey)) {
+            return {
+                success: true,
+                data: this.cache.get(cacheKey)
+            };
+        }
+
+        try {
+            const response = await fetch(`${basePath}/enemies.json`);
+            if (!response.ok) {
+                return {
+                    success: false,
+                    error: `Failed to load enemies: ${response.status} ${response.statusText}`
+                };
+            }
+
+            const jsonData = await response.json();
+            
+            if (!jsonData.enemies || !Array.isArray(jsonData.enemies)) {
+                return {
+                    success: false,
+                    error: 'Invalid enemies format: missing or invalid enemies array'
+                };
+            }
+
+            const enemies = jsonData.enemies as Enemy[];
+            this.cache.set(cacheKey, enemies);
+
+            return {
+                success: true,
+                data: enemies
+            };
+        } catch (error) {
+            return {
+                success: false,
+                error: `Error loading enemies: ${error}`
+            };
+        }
+    }
+
+    async saveEnemies(
+        enemies: Enemy[], 
+        basePath: string = './assets/data'
+    ): Promise<AssetSaveResult> {
+        try {
+            const jsonData = {
+                enemies: enemies
+            };
+
+            const response = await fetch(`${basePath}/enemies.json`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(jsonData, null, 2)
+            });
+
+            if (!response.ok) {
+                return {
+                    success: false,
+                    error: `Failed to save enemies: ${response.status} ${response.statusText}`
+                };
+            }
+
+            const cacheKey = `enemies_${basePath}`;
+            this.cache.set(cacheKey, enemies);
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                error: `Error saving enemies: ${error}`
+            };
+        }
+    }
+
+    async saveEnemiesToShared(enemies: Enemy[]): Promise<AssetSaveResult> {
+        const data = { enemies };
+        const success = await this.dataSyncManager.saveData(data, 'enemies.json', {
+            useSharedDirectory: true,
+            downloadFallback: true
+        });
+
+        return { success };
     }
 
     clearCache(): void {

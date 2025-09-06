@@ -65,7 +65,21 @@ export interface SaveData {
     characters: CharacterSaveData[];
 }
 
+export interface EnemyStats {
+    hp: number;        // HP
+    attack: number;    // 攻撃力
+}
+
+export interface Enemy {
+    id: string;
+    name: string;
+    nameJp: string;
+    description: string;
+    stats: EnemyStats;
+}
+
 export interface MasterData {
     characterClasses: CharacterClass[];
+    enemies: Enemy[];
     initialSave: SaveData;
 }

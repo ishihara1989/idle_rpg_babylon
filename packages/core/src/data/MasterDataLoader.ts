@@ -33,6 +33,7 @@ export class MasterDataLoader {
                 
                 masterData = {
                     characterClasses: validatedCharacterClasses,
+                    enemies: [],
                     initialSave: this.createInitialSave(validatedCharacterClasses)
                 };
 

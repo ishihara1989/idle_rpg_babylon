@@ -1,5 +1,6 @@
 import { Editor } from './Editor';
 import { CharacterClassEditMode } from './modes/CharacterClassEditMode';
+import { EnemyEditMode } from './modes/EnemyEditMode';
 
 class ToolbarManager {
     private modeTabsContainer: HTMLElement;
@@ -80,7 +81,9 @@ async function initializeEditor(): Promise<void> {
         
         // Register available modes
         const characterClassEditMode = new CharacterClassEditMode();
+        const enemyEditMode = new EnemyEditMode();
         editor.registerMode(characterClassEditMode);
+        editor.registerMode(enemyEditMode);
         
         // Setup toolbar management
         const toolbarManager = new ToolbarManager(editor);
