@@ -118,6 +118,7 @@ export class DataSyncManager {
                     data: {
                         characterClasses: jsonData.characterClasses,
                         enemies: jsonData.enemies || [],
+                        stages: jsonData.stages || { regions: [] },
                         initialSave: { characters: [] } // Will be regenerated
                     },
                     source: 'shared'

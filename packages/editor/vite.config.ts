@@ -7,10 +7,13 @@ export default defineConfig({
   server: {
     port: 3002,
     open: true,
-    middlewareMode: false,
-    configure: (app) => {
-      // API endpoint for saving master data files
-      app.use('/api/save-shared-data', async (req, res) => {
+    middlewareMode: false
+  },
+  plugins: [
+    {
+      name: 'api-middleware',
+      configureServer(server) {
+        server.middlewares.use('/api/save-shared-data', async (req, res, next) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;
           res.end('Method not allowed');
@@ -24,7 +27,10 @@ export default defineConfig({
 
         req.on('end', async () => {
           try {
+            console.log('Received save request body:', body);
             const { filename, data } = JSON.parse(body);
+            console.log('Parsed filename:', filename);
+            console.log('Data keys:', Object.keys(data));
             
             // Save to editor's public directory
             let filePath: string;
@@ -32,16 +38,21 @@ export default defineConfig({
               filePath = resolve(__dirname, './public/shared-data/MasterData/characterClasses.json');
             } else if (filename === 'enemies.json') {
               filePath = resolve(__dirname, './public/shared-data/MasterData/enemies.json');
+            } else if (filename === 'stages.json') {
+              filePath = resolve(__dirname, './public/shared-data/MasterData/stages.json');
             } else {
               // Default to MasterData directory for any other files
               filePath = resolve(__dirname, './public/shared-data/MasterData', filename);
             }
+
+            console.log('Target file path:', filePath);
 
             // Ensure directory exists
             await fs.mkdir(path.dirname(filePath), { recursive: true });
             
             // Write file
             await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8');
+            console.log('File written successfully:', filePath);
             
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json');
@@ -56,9 +67,10 @@ export default defineConfig({
             }));
           }
         });
-      });
+        });
+      }
     }
-  },
+  ],
   build: {
     outDir: 'dist'
   },

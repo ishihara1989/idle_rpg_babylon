@@ -1,4 +1,4 @@
-import { CharacterClass, Enemy } from '@idle-rpg/core';
+import { CharacterClass, Enemy, StageData } from '@idle-rpg/core';
 import { DataSyncManager } from './fileSystemManager';
 
 export interface AssetLoadResult<T> {
@@ -209,6 +209,95 @@ export class AssetLoader {
     async saveEnemiesToShared(enemies: Enemy[]): Promise<AssetSaveResult> {
         const data = { enemies };
         const success = await this.dataSyncManager.saveData(data, 'enemies.json', {
+            useSharedDirectory: true,
+            downloadFallback: true
+        });
+
+        return { success };
+    }
+
+    async loadStages(basePath: string = './shared-data/MasterData'): Promise<AssetLoadResult<StageData>> {
+        const cacheKey = `stages_${basePath}`;
+        
+        if (this.cache.has(cacheKey)) {
+            return {
+                success: true,
+                data: this.cache.get(cacheKey)
+            };
+        }
+
+        try {
+            const response = await fetch(`${basePath}/stages.json`);
+            if (!response.ok) {
+                return {
+                    success: false,
+                    error: `Failed to load stages: ${response.status} ${response.statusText}`
+                };
+            }
+
+            const jsonData = await response.json();
+            
+            if (!jsonData.stages) {
+                return {
+                    success: false,
+                    error: 'Invalid stages format: missing stages object'
+                };
+            }
+
+            const stages = jsonData.stages as StageData;
+            this.cache.set(cacheKey, stages);
+
+            return {
+                success: true,
+                data: stages
+            };
+        } catch (error) {
+            return {
+                success: false,
+                error: `Error loading stages: ${error}`
+            };
+        }
+    }
+
+    async saveStages(
+        stages: StageData, 
+        basePath: string = './shared-data/MasterData'
+    ): Promise<AssetSaveResult> {
+        try {
+            const jsonData = {
+                stages: stages
+            };
+
+            const response = await fetch(`${basePath}/stages.json`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(jsonData, null, 2)
+            });
+
+            if (!response.ok) {
+                return {
+                    success: false,
+                    error: `Failed to save stages: ${response.status} ${response.statusText}`
+                };
+            }
+
+            const cacheKey = `stages_${basePath}`;
+            this.cache.set(cacheKey, stages);
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                error: `Error saving stages: ${error}`
+            };
+        }
+    }
+
+    async saveStagesToShared(stages: StageData): Promise<AssetSaveResult> {
+        const data = { stages };
+        const success = await this.dataSyncManager.saveData(data, 'stages.json', {
             useSharedDirectory: true,
             downloadFallback: true
         });

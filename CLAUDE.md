@@ -14,6 +14,8 @@ The foundational library that wraps Babylon.js functionality:
 - **UIManager**: Babylon.js GUI management utilities
 - **Components**: Reusable UI components like buttons
 - **Types & Utils**: Shared type definitions and utility functions
+- **Battle System**: BattleEngine for combat calculations and simulation
+- **Data Management**: MasterDataLoader, DataSyncManager for game data handling
 
 ### Game Package (`packages/game/`)
 The main game implementation:
@@ -23,9 +25,14 @@ The main game implementation:
 
 ### Editor Package (`packages/editor/`)
 Development tools for content creation:
-- Separate Vite application on port 3002
+- Separate Vite application on port 3002+ (auto-increments if port in use)
 - Uses same core library as game
-- Designed for level/content editing
+- **Editor Modes**:
+  - **Character Class Editor**: Edit character stats, level growth, and properties
+  - **Enemy Editor**: Configure enemy stats, descriptions, and battle parameters
+  - **Stage Editor**: Create and manage game stages with hierarchical structure (Regions → Sub-Stages → Waves → Enemy Compositions)
+  - **Battle Simulator**: Test combat scenarios with configurable parties
+- **Data Management**: Save/export functionality with shared directory integration and fallback downloads
 
 ## Development Commands
 
@@ -101,13 +108,47 @@ When adding new scenes, follow the TitleScene pattern and register them in Game 
 ## Development Notes
 
 ### Port Management
-- Default port is 3000, increments by 1 if previous processes remain running
+- Game: Default port 3000, auto-increments if in use
+- Editor: Default port 3002, auto-increments if in use
 - Use timeouts during startup testing to prevent process accumulation
+- Kill old processes if ports become unavailable: `taskkill /F /IM node.exe` (Windows)
 
 ### Data Architecture
 The core library handles three distinct data types:
-- **Master Data**: Game constants, immutable after startup
-- **Permanent Data**: Persistent save data (levels, experience, items)
-- **Dynamic Data**: Runtime state (battle parameters, temporary effects)
+- **Master Data**: Game constants loaded at startup, includes:
+  - Character Classes (stats, level growth, descriptions)
+  - Enemies (battle stats, descriptions)
+  - Stage Data (regions, sub-stages, waves, enemy compositions)
+  - Initial save file template
+- **Permanent Data**: Persistent save data (levels, experience, items, unlocked content)
+- **Dynamic Data**: Runtime state (battle parameters, temporary effects, current scene state)
+
+### Stage Data Structure
+Stages follow a four-level hierarchy:
+1. **Regions**: Top-level areas (e.g., "Slime Forest", "Goblin Caves")
+2. **Sub-Stages**: Numbered stages within regions (e.g., "Slime Forest #3")
+3. **Waves**: Combat phases within each sub-stage
+4. **Enemy Compositions**: Specific enemy types and counts per wave
+
+### Editor Architecture
+All editor modes inherit from `BaseEditorMode` interface:
+- `onActivate()` / `onDeactivate()` - mode lifecycle
+- `renderSidebar()` - UI generation
+- `onUpdate()` - real-time updates
+
+Editor uses modular form components (`EnemyForm`, `StageForm`, etc.) with change event callbacks for real-time validation and save state management.
+
+### Editor Data Flow
+1. **AssetLoader**: Handles loading/saving of JSON data files via Vite API endpoints
+2. **FileSystemManager**: Manages file operations with fallback from shared directory to downloads
+3. **DataSyncManager**: Coordinates data persistence with change notifications
+4. **Vite API Middleware**: Custom `/api/save-shared-data` endpoint for development file saving
+
+### Current Editor Features
+- **Real-time validation**: Form changes immediately update UI state
+- **Unsaved changes tracking**: Visual indicators when data is modified
+- **Dual save options**: Save to shared directory (for development) or export JSON files
+- **Hierarchical editing**: Stage editor supports nested region/sub-stage/wave structure
+- **Enemy composition**: Drag-and-drop style enemy configuration with quantity controls
 
 Maintain strict separation between these data types and ensure UI remains decoupled from data logic.

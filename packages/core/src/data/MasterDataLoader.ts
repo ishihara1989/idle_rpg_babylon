@@ -1,4 +1,4 @@
-import { MasterData, CharacterClass, CharacterStats, LevelGrowthStats, SaveData, CharacterSaveData, Enemy } from '../types/common';
+import { MasterData, CharacterClass, CharacterStats, LevelGrowthStats, SaveData, CharacterSaveData, Enemy, StageData } from '../types/common';
 import { setMasterData } from './masterData';
 
 export class MasterDataLoader {
@@ -28,8 +28,14 @@ export class MasterDataLoader {
             `${basePath}/enemies.json`
         ];
 
+        const stagesPaths = [
+            `./shared-data/MasterData/stages.json`,
+            `${basePath}/stages.json`
+        ];
+
         let characterClasses: CharacterClass[] = [];
         let enemies: Enemy[] = [];
+        let stages: StageData = { regions: [] };
         let loadSource = 'unknown';
 
         // Load character classes
@@ -59,6 +65,19 @@ export class MasterDataLoader {
             }
         }
 
+        // Load stages
+        for (const path of stagesPaths) {
+            try {
+                const stagesData = await this.loadJson(path);
+                stages = this.validateStages(stagesData.stages);
+                console.log(`Stages loaded from ${path.includes('shared-data') ? 'shared' : 'local'} source: ${path}`);
+                break;
+            } catch (error) {
+                console.debug(`Failed to load stages from ${path}:`, error);
+                continue;
+            }
+        }
+
         if (characterClasses.length === 0) {
             throw new Error('Failed to load character classes from any source');
         }
@@ -68,16 +87,22 @@ export class MasterDataLoader {
             enemies = this.createDefaultEnemies();
         }
 
+        if (stages.regions.length === 0) {
+            console.warn('No stages loaded - using default stage data');
+            stages = this.createDefaultStages();
+        }
+
         const masterData: MasterData = {
             characterClasses,
             enemies,
+            stages,
             initialSave: this.createInitialSave(characterClasses)
         };
 
         setMasterData(masterData);
         this.loaded = true;
         
-        console.log(`Master data loaded successfully - ${characterClasses.length} character classes, ${enemies.length} enemies`);
+        console.log(`Master data loaded successfully - ${characterClasses.length} character classes, ${enemies.length} enemies, ${stages.regions.length} regions`);
         return masterData;
     }
 
@@ -248,5 +273,144 @@ export class MasterDataLoader {
                 }
             }
         ];
+    }
+
+    private validateStages(stages: any): StageData {
+        if (!stages || typeof stages !== 'object') {
+            throw new Error('Stages must be an object');
+        }
+
+        if (!Array.isArray(stages.regions)) {
+            throw new Error('Stages must have a regions array');
+        }
+
+        const validatedRegions = stages.regions.map((region: any, regionIndex: number) => {
+            if (!region.id || typeof region.id !== 'string') {
+                throw new Error(`Region at index ${regionIndex} missing valid id`);
+            }
+            
+            if (!region.name || typeof region.name !== 'string') {
+                throw new Error(`Region ${region.id} missing valid name`);
+            }
+
+            if (!region.nameJp || typeof region.nameJp !== 'string') {
+                throw new Error(`Region ${region.id} missing valid nameJp`);
+            }
+            
+            if (!region.description || typeof region.description !== 'string') {
+                throw new Error(`Region ${region.id} missing valid description`);
+            }
+
+            if (!Array.isArray(region.subStages)) {
+                throw new Error(`Region ${region.id} must have subStages array`);
+            }
+
+            const validatedSubStages = region.subStages.map((subStage: any, subIndex: number) => {
+                if (!subStage.id || typeof subStage.id !== 'string') {
+                    throw new Error(`Sub-stage at index ${subIndex} in region ${region.id} missing valid id`);
+                }
+                
+                if (!subStage.name || typeof subStage.name !== 'string') {
+                    throw new Error(`Sub-stage ${subStage.id} missing valid name`);
+                }
+
+                if (!subStage.nameJp || typeof subStage.nameJp !== 'string') {
+                    throw new Error(`Sub-stage ${subStage.id} missing valid nameJp`);
+                }
+
+                if (!Array.isArray(subStage.waves)) {
+                    throw new Error(`Sub-stage ${subStage.id} must have waves array`);
+                }
+
+                const validatedWaves = subStage.waves.map((wave: any, waveIndex: number) => {
+                    if (!wave.id || typeof wave.id !== 'string') {
+                        throw new Error(`Wave at index ${waveIndex} in sub-stage ${subStage.id} missing valid id`);
+                    }
+                    
+                    if (!wave.name || typeof wave.name !== 'string') {
+                        throw new Error(`Wave ${wave.id} missing valid name`);
+                    }
+
+                    if (!wave.nameJp || typeof wave.nameJp !== 'string') {
+                        throw new Error(`Wave ${wave.id} missing valid nameJp`);
+                    }
+
+                    if (!Array.isArray(wave.enemies)) {
+                        throw new Error(`Wave ${wave.id} must have enemies array`);
+                    }
+
+                    const validatedEnemies = wave.enemies.map((enemy: any, enemyIndex: number) => {
+                        if (!enemy.enemyId || typeof enemy.enemyId !== 'string') {
+                            throw new Error(`Enemy at index ${enemyIndex} in wave ${wave.id} missing valid enemyId`);
+                        }
+
+                        if (typeof enemy.count !== 'number' || enemy.count <= 0) {
+                            throw new Error(`Enemy at index ${enemyIndex} in wave ${wave.id} must have valid count > 0`);
+                        }
+
+                        return {
+                            enemyId: enemy.enemyId,
+                            count: enemy.count
+                        };
+                    });
+
+                    return {
+                        id: wave.id,
+                        name: wave.name,
+                        nameJp: wave.nameJp,
+                        enemies: validatedEnemies
+                    };
+                });
+
+                return {
+                    id: subStage.id,
+                    name: subStage.name,
+                    nameJp: subStage.nameJp,
+                    waves: validatedWaves
+                };
+            });
+
+            return {
+                id: region.id,
+                name: region.name,
+                nameJp: region.nameJp,
+                description: region.description,
+                subStages: validatedSubStages
+            };
+        });
+
+        return {
+            regions: validatedRegions
+        };
+    }
+
+    private createDefaultStages(): StageData {
+        return {
+            regions: [
+                {
+                    id: 'default-region',
+                    name: 'Default Region',
+                    nameJp: 'デフォルト地域',
+                    description: 'Default region for testing',
+                    subStages: [
+                        {
+                            id: 'default-substage-1',
+                            name: 'Default Sub-Stage 1',
+                            nameJp: 'デフォルトサブステージ1',
+                            waves: [
+                                {
+                                    id: 'default-wave-1',
+                                    name: 'Default Wave 1',
+                                    nameJp: 'デフォルトウェーブ1',
+                                    enemies: [
+                                        { enemyId: 'default_slime', count: 1 }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
     }
 }

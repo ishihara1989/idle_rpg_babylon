@@ -81,6 +81,7 @@ export interface Enemy {
 export interface MasterData {
     characterClasses: CharacterClass[];
     enemies: Enemy[];
+    stages: StageData;
     initialSave: SaveData;
 }
 
@@ -123,4 +124,35 @@ export interface BattleLog {
     targetId?: string;
     damage?: number;
     message: string;
+}
+
+export interface EnemyComposition {
+    enemyId: string;
+    count: number;
+}
+
+export interface Wave {
+    id: string;
+    name: string;
+    nameJp: string;
+    enemies: EnemyComposition[];
+}
+
+export interface SubStage {
+    id: string;
+    name: string;
+    nameJp: string;
+    waves: Wave[];
+}
+
+export interface Region {
+    id: string;
+    name: string;
+    nameJp: string;
+    description: string;
+    subStages: SubStage[];
+}
+
+export interface StageData {
+    regions: Region[];
 }

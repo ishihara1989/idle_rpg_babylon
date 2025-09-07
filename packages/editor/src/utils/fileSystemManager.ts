@@ -49,27 +49,34 @@ export class FileSystemManager implements FileSystemAccess {
 
     async saveToSharedData(data: any, filename: string): Promise<boolean> {
         try {
-            // 開発環境での共有データディレクトリへの保存を試みる
-            // 実際にはブラウザから直接ファイルシステムに書き込むことはできないため、
-            // 開発サーバー経由での保存APIを実装する必要がある
+            console.log('Attempting to save to shared directory:', filename);
+            
+            const requestBody = {
+                filename,
+                data,
+                path: this.sharedDataPath
+            };
+            
+            console.log('Request body:', requestBody);
             
             const response = await fetch('/api/save-shared-data', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    filename,
-                    data,
-                    path: this.sharedDataPath
-                })
+                body: JSON.stringify(requestBody)
             });
 
+            console.log('Response status:', response.status);
+            console.log('Response statusText:', response.statusText);
+
             if (response.ok) {
-                console.log('Data saved to shared directory:', filename);
+                const responseData = await response.json();
+                console.log('Data saved to shared directory:', filename, responseData);
                 return true;
             } else {
-                console.error('Failed to save to shared directory:', response.statusText);
+                const errorText = await response.text();
+                console.error('Failed to save to shared directory:', response.statusText, errorText);
                 return false;
             }
         } catch (error) {

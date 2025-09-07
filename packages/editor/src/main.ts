@@ -1,6 +1,7 @@
 import { Editor } from './Editor';
 import { CharacterClassEditMode } from './modes/CharacterClassEditMode';
 import { EnemyEditMode } from './modes/EnemyEditMode';
+import { StageEditMode } from './modes/StageEditMode';
 import { BattleSimulatorMode } from './modes/BattleSimulatorMode';
 import { MasterDataLoader } from '@idle-rpg/core';
 
@@ -90,9 +91,11 @@ async function initializeEditor(): Promise<void> {
         // Register available modes
         const characterClassEditMode = new CharacterClassEditMode();
         const enemyEditMode = new EnemyEditMode();
+        const stageEditMode = new StageEditMode();
         const battleSimulatorMode = new BattleSimulatorMode(editor.getScene());
         editor.registerMode(characterClassEditMode);
         editor.registerMode(enemyEditMode);
+        editor.registerMode(stageEditMode);
         editor.registerMode(battleSimulatorMode);
         
         // Setup toolbar management

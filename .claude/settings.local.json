@@ -7,7 +7,9 @@
       "Bash(npm test)",
       "Bash(npm run dev:*)",
       "Bash(npm run sync-data:*)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(pkill:*)",
+      "Bash(taskkill:*)"
     ],
     "deny": [],
     "ask": []

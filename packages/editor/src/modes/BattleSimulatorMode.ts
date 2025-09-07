@@ -6,12 +6,12 @@ import {
     BattleConfig,
     getMasterData,
     CharacterClass,
-    Enemy,
-    BattleLog
+    Enemy
 } from '@idle-rpg/core';
 
 export class BattleSimulatorMode extends BaseEditorMode {
-    private scene: Scene;
+    // @ts-ignore - Reserved for future 3D battle visualization
+    private _scene: Scene;
     private battleEngine: BattleEngine | null = null;
     private battleState: BattleState | null = null;
     private allyConfigs: Array<{ characterClassId: string; level: number }> = [];
@@ -25,7 +25,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
             'Battle Simulator',
             'Simulate battles with configurable parties'
         );
-        this.scene = scene;
+        this._scene = scene;
         this.loadMasterData();
     }
 
