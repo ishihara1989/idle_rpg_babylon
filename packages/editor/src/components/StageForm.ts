@@ -1,5 +1,6 @@
 import { Region, SubStage, Wave, EnemyComposition, Enemy } from '@idle-rpg/core';
 import { AssetLoader } from '../utils/assetLoader';
+import { BackgroundSelector, BackgroundChangeEvent } from './BackgroundSelector';
 
 export interface StageChangeEvent {
     region: Region;
@@ -15,6 +16,7 @@ export class StageForm {
     private availableEnemies: Enemy[] = [];
     private onChangeCallback?: (event: StageChangeEvent) => void;
     private assetLoader: AssetLoader;
+    private backgroundSelector?: BackgroundSelector;
 
     constructor(container: HTMLElement) {
         this.container = container;
@@ -27,6 +29,7 @@ export class StageForm {
         this.originalRegion = JSON.parse(JSON.stringify(region));
         this.selectedSubStage = null;
         this.selectedWave = null;
+        
         await this.render();
     }
 
@@ -81,6 +84,7 @@ export class StageForm {
                         <label>Description:</label>
                         <textarea id="region-description" rows="3">${this.currentRegion.description}</textarea>
                     </div>
+                    <div id="background-selector-container"></div>
                 </div>
 
                 <div class="substages-section">
@@ -282,6 +286,24 @@ export class StageForm {
         `;
 
         this.container.innerHTML = formHtml;
+        
+        // Mount background selector
+        const backgroundContainer = this.container.querySelector('#background-selector-container');
+        if (backgroundContainer && this.currentRegion) {
+            // Clear and append background selector
+            const tempDiv = document.createElement('div');
+            this.backgroundSelector = new BackgroundSelector(tempDiv);
+            this.backgroundSelector.setCurrentSelection(this.currentRegion.backgroundImage || '');
+            this.backgroundSelector.onChange((event: BackgroundChangeEvent) => {
+                if (this.currentRegion) {
+                    this.currentRegion.backgroundImage = event.backgroundImage;
+                    this.notifyChange();
+                }
+            });
+            
+            backgroundContainer.appendChild(tempDiv);
+        }
+        
         this.attachEventListeners();
     }
 

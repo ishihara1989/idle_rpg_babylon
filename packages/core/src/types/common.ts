@@ -153,6 +153,7 @@ export interface Region {
     name: string;
     nameJp: string;
     description: string;
+    backgroundImage?: string;
     subStages: SubStage[];
 }
 

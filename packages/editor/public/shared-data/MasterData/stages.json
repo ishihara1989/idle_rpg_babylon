@@ -76,7 +76,8 @@
               }
             ]
           }
-        ]
+        ],
+        "backgroundImage": "forest.png"
       },
       {
         "id": "goblin-caves",

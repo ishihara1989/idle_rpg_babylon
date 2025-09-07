@@ -1,5 +1,5 @@
-import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Color4 } from '@babylonjs/core';
-import { TextBlock } from '@babylonjs/gui';
+import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Color4, Texture, MeshBuilder as MeshBuilderCore } from '@babylonjs/core';
+import { TextBlock, Image } from '@babylonjs/gui';
 import { BaseScene, Engine, UIManager, createButton } from '@idle-rpg/core';
 import { SaveGameManager } from '../managers/SaveGameManager';
 
@@ -40,6 +40,16 @@ export class TitleScene extends BaseScene {
 
     private createBackground(): void {
         this.scene.clearColor = new Color4(0.2, 0.2, 0.4, 1);
+        
+        // Add background image
+        const advancedTexture = this.uiManager.getAdvancedTexture();
+        const backgroundImage = new Image('titleBackground', '/shared-data/images/background/title.png');
+        backgroundImage.width = '100%';
+        backgroundImage.height = '100%';
+        backgroundImage.left = '0px';
+        backgroundImage.top = '0px';
+        backgroundImage.zIndex = -1; // Behind other UI elements
+        advancedTexture.addControl(backgroundImage);
     }
 
     private createGeometry(): void {

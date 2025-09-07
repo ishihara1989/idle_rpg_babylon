@@ -1,4 +1,4 @@
-import { AdvancedDynamicTexture, Rectangle, TextBlock, StackPanel } from '@babylonjs/gui';
+import { AdvancedDynamicTexture, Rectangle, TextBlock, StackPanel, Image } from '@babylonjs/gui';
 import { CharacterRuntimeStatus, CharacterClass, CharacterStats } from '@idle-rpg/core';
 import { StatusCalculations, getMasterData } from '@idle-rpg/core';
 
@@ -54,12 +54,32 @@ export class CharacterStatusCard {
     }
 
     private createContent(): void {
+        const mainContainer = new Rectangle('mainContainer');
+        mainContainer.thickness = 0;
+        
+        const imageContainer = new Rectangle('imageContainer');
+        imageContainer.widthInPixels = 120;
+        imageContainer.height = '100%';
+        imageContainer.left = '-35%';
+        imageContainer.thickness = 0;
+        
+        const characterImage = new Image(`characterImage_${this.character.id}`);
+        const imagePath = `/shared-data/images/character/${this.character.id}.png`;
+        characterImage.source = imagePath;
+        characterImage.widthInPixels = 100;
+        characterImage.heightInPixels = 100;
+        characterImage.top = '-25%';
+        characterImage.stretch = Image.STRETCH_UNIFORM;
+        imageContainer.addControl(characterImage);
+        
         const stackPanel = new StackPanel('stackPanel');
         stackPanel.isVertical = true;
         stackPanel.spacing = 5;
         stackPanel.paddingTop = '10px';
         stackPanel.paddingLeft = '10px';
         stackPanel.paddingRight = '10px';
+        stackPanel.left = '15%';
+        stackPanel.width = '70%';
 
         const nameText = new TextBlock('nameText');
         nameText.text = this.characterClass.nameJp;
@@ -120,7 +140,9 @@ export class CharacterStatusCard {
         this.addStatLine(stackPanel, '体力', stats.stamina.toString());
         this.addStatLine(stackPanel, '精神力', stats.spirit.toString());
 
-        this.container.addControl(stackPanel);
+        mainContainer.addControl(imageContainer);
+        mainContainer.addControl(stackPanel);
+        this.container.addControl(mainContainer);
     }
 
     private calculateCurrentStats(): CharacterStats {
