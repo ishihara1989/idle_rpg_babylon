@@ -28,7 +28,8 @@ export const BattleCalculations = {
             attack: Math.max(calculatedStats.physicalAttack, calculatedStats.magicAttack),
             isAlive: true,
             team: 'ally',
-            attackInterval: 1000
+            attackInterval: 1000,
+            imagePath: characterClass.imagePath
         };
     },
 
@@ -42,7 +43,8 @@ export const BattleCalculations = {
             attack: enemy.stats.attack,
             isAlive: true,
             team: 'enemy',
-            attackInterval: 1100
+            attackInterval: 1100,
+            imagePath: enemy.imagePath
         };
     },
 

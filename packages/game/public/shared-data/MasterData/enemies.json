@@ -5,8 +5,9 @@
       "name": "Slime",
       "nameJp": "スライム",
       "description": "A weak gelatinous creature that bounces around.",
+      "imagePath": "slime.png",
       "stats": {
-        "hp": 30,
+        "hp": 100,
         "attack": 8
       }
     },
@@ -15,9 +16,10 @@
       "name": "Goblin",
       "nameJp": "ゴブリン",
       "description": "A small, mischievous green creature with basic weapons.",
+      "imagePath": "goblin.png",
       "stats": {
-        "hp": 50,
-        "attack": 12
+        "hp": 70,
+        "attack": 15
       }
     },
     {
@@ -25,6 +27,7 @@
       "name": "Orc",
       "nameJp": "オーク",
       "description": "A brutal warrior with immense physical strength.",
+      "imagePath": "orc.png",
       "stats": {
         "hp": 120,
         "attack": 25

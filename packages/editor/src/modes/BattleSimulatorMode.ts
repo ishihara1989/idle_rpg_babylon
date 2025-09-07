@@ -59,6 +59,12 @@ export class BattleSimulatorMode extends BaseEditorMode {
         // Re-check master data in case it was loaded after construction
         this.loadMasterData();
         this.setupDefaultConfigs();
+        
+        // Show the battle display
+        const battleDisplay = document.getElementById('battle-display');
+        if (battleDisplay) {
+            battleDisplay.style.display = 'flex';
+        }
     }
 
     onDeactivate(): void {
@@ -67,6 +73,12 @@ export class BattleSimulatorMode extends BaseEditorMode {
             this.battleEngine = null;
         }
         this.battleState = null;
+        
+        // Hide the battle display
+        const battleDisplay = document.getElementById('battle-display');
+        if (battleDisplay) {
+            battleDisplay.style.display = 'none';
+        }
     }
 
     onUpdate(deltaTime: number): void {
@@ -226,11 +238,11 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private updateBattleDisplay(): void {
-        const battleStatus = document.getElementById('battle-status');
-        const battleLogs = document.getElementById('battle-logs');
+        const battleUnits = document.getElementById('battle-units');
+        const battleLogs = document.getElementById('battle-logs-display');
         
-        if (battleStatus && this.battleState) {
-            this.renderBattleStatus(battleStatus);
+        if (battleUnits && this.battleState) {
+            this.renderBattleUnits(battleUnits);
         }
         
         if (battleLogs && this.battleState) {
@@ -238,30 +250,79 @@ export class BattleSimulatorMode extends BaseEditorMode {
         }
     }
 
-    private renderBattleStatus(container: HTMLElement): void {
+    private renderBattleUnits(container: HTMLElement): void {
         if (!this.battleState) return;
 
+        const getImageUrl = (unit: any) => {
+            if (!unit.imagePath) return null;
+            if (unit.team === 'ally') {
+                return `/shared-data/images/character/${unit.imagePath}`;
+            } else {
+                return `/shared-data/images/mob/${unit.imagePath}`;
+            }
+        };
+
+        const getHpPercentage = (unit: any) => {
+            return (unit.currentHp / unit.maxHp) * 100;
+        };
+
+        const getHpClass = (percentage: number) => {
+            if (percentage <= 25) return 'low';
+            if (percentage <= 60) return 'medium';
+            return '';
+        };
+
         container.innerHTML = `
-            <div class="battle-teams">
-                <div class="team allies">
-                    <h4>味方</h4>
-                    ${this.battleState.allies.map(unit => `
-                        <div class="unit ${!unit.isAlive ? 'defeated' : ''}">
-                            <div class="unit-name">${unit.nameJp}</div>
-                            <div>HP: ${unit.currentHp}/${unit.maxHp}</div>
-                            <div>攻撃力: ${unit.attack}</div>
-                        </div>
-                    `).join('')}
+            <div class="unit-section allies">
+                <h5>味方</h5>
+                <div class="unit-list">
+                    ${this.battleState.allies.map(unit => {
+                        const imageUrl = getImageUrl(unit);
+                        const hpPercentage = getHpPercentage(unit);
+                        const hpClass = getHpClass(hpPercentage);
+                        
+                        return `
+                            <div class="unit-item ${!unit.isAlive ? 'defeated' : ''}">
+                                <div class="unit-image">
+                                    ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="this.style.display='none'">` : '👤'}
+                                </div>
+                                <div class="unit-info">
+                                    <div class="unit-name">${unit.nameJp}</div>
+                                    <div class="unit-stats">ATK: ${unit.attack}</div>
+                                    <div class="hp-bar">
+                                        <div class="hp-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
+                                    </div>
+                                    <div class="unit-stats">${unit.currentHp}/${unit.maxHp} HP</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
-                <div class="team enemies">
-                    <h4>敵</h4>
-                    ${this.battleState.enemies.map(unit => `
-                        <div class="unit ${!unit.isAlive ? 'defeated' : ''}">
-                            <div class="unit-name">${unit.nameJp}</div>
-                            <div>HP: ${unit.currentHp}/${unit.maxHp}</div>
-                            <div>攻撃力: ${unit.attack}</div>
-                        </div>
-                    `).join('')}
+            </div>
+            <div class="unit-section enemies">
+                <h5>敵</h5>
+                <div class="unit-list">
+                    ${this.battleState.enemies.map(unit => {
+                        const imageUrl = getImageUrl(unit);
+                        const hpPercentage = getHpPercentage(unit);
+                        const hpClass = getHpClass(hpPercentage);
+                        
+                        return `
+                            <div class="unit-item ${!unit.isAlive ? 'defeated' : ''}">
+                                <div class="unit-image">
+                                    ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="this.style.display='none'">` : '👹'}
+                                </div>
+                                <div class="unit-info">
+                                    <div class="unit-name">${unit.nameJp}</div>
+                                    <div class="unit-stats">ATK: ${unit.attack}</div>
+                                    <div class="hp-bar">
+                                        <div class="hp-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
+                                    </div>
+                                    <div class="unit-stats">${unit.currentHp}/${unit.maxHp} HP</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
             </div>
         `;
@@ -270,20 +331,14 @@ export class BattleSimulatorMode extends BaseEditorMode {
     private renderBattleLogs(container: HTMLElement): void {
         if (!this.battleState) return;
 
-        const recentLogs = this.battleState.logs.slice(-20);
-        container.innerHTML = `
-            <div class="battle-log-container">
-                ${recentLogs.map(log => `
-                    <div class="log-message">
-                        ${log.message}
-                    </div>
-                `).join('')}
+        const recentLogs = this.battleState.logs.slice(-30);
+        container.innerHTML = recentLogs.map(log => `
+            <div class="log-entry ${log.type}">
+                ${log.message}
             </div>
-        `;
-        const logContainer = container.querySelector('.battle-log-container');
-        if (logContainer) {
-            logContainer.scrollTop = logContainer.scrollHeight;
-        }
+        `).join('');
+        
+        container.scrollTop = container.scrollHeight;
     }
 
     renderSidebar(sidebarElement: HTMLElement): void {
@@ -490,16 +545,6 @@ export class BattleSimulatorMode extends BaseEditorMode {
 
                 <div class="section action-buttons">
                     ${this.renderActionButtons()}
-                </div>
-
-                <div class="section" style="flex: 1; display: flex; flex-direction: column; min-height: 100px;">
-                    <h4>戦闘状況</h4>
-                    <div id="battle-status" style="flex: 1; overflow-y: auto; padding-right: 4px;"></div>
-                </div>
-
-                <div class="section">
-                    <h4>戦闘ログ</h4>
-                    <div id="battle-logs"></div>
                 </div>
             </div>
         `;

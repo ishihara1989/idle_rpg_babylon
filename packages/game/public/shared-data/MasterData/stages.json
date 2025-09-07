@@ -1,0 +1,124 @@
+{
+  "stages": {
+    "regions": [
+      {
+        "id": "slime-forest",
+        "name": "Slime Forest",
+        "nameJp": "スライムの森",
+        "description": "A peaceful forest inhabited by friendly slimes.",
+        "subStages": [
+          {
+            "id": "slime-forest-1",
+            "name": "Slime Forest #1",
+            "nameJp": "スライムの森#1",
+            "waves": [
+              {
+                "id": "slime-forest-1-wave-1",
+                "name": "Wave 1",
+                "nameJp": "ウェーブ1",
+                "enemies": [
+                  {
+                    "enemyId": "slime",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "id": "wave_1757217495169",
+                "name": "Wave 2",
+                "nameJp": "ウェーブ2",
+                "enemies": [
+                  {
+                    "enemyId": "slime",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "slime-forest-2",
+            "name": "Slime Forest #2",
+            "nameJp": "スライムの森#2",
+            "waves": [
+              {
+                "id": "slime-forest-2-wave-1",
+                "name": "Wave 1",
+                "nameJp": "ウェーブ1",
+                "enemies": [
+                  {
+                    "enemyId": "slime",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "slime-forest-3",
+            "name": "Slime Forest #3",
+            "nameJp": "スライムの森#3",
+            "waves": [
+              {
+                "id": "slime-forest-3-wave-1",
+                "name": "Wave 1",
+                "nameJp": "ウェーブ1",
+                "enemies": [
+                  {
+                    "enemyId": "slime",
+                    "count": 2
+                  },
+                  {
+                    "enemyId": "goblin",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "goblin-caves",
+        "name": "Goblin Caves",
+        "nameJp": "ゴブリンの洞窟",
+        "description": "Dark caves where goblins and other creatures lurk.",
+        "subStages": [
+          {
+            "id": "goblin-caves-1",
+            "name": "Goblin Caves #1",
+            "nameJp": "ゴブリンの洞窟#1",
+            "waves": [
+              {
+                "id": "goblin-caves-1-wave-1",
+                "name": "Wave 1",
+                "nameJp": "ウェーブ1",
+                "enemies": [
+                  {
+                    "enemyId": "goblin",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "id": "goblin-caves-1-wave-2",
+                "name": "Wave 2",
+                "nameJp": "ウェーブ2",
+                "enemies": [
+                  {
+                    "enemyId": "goblin",
+                    "count": 1
+                  },
+                  {
+                    "enemyId": "orc",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

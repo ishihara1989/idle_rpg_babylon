@@ -5,6 +5,7 @@
       "name": "Warrior",
       "nameJp": "戦士",
       "description": "A mighty warrior skilled in physical combat. High strength and stamina make them formidable fighters.",
+      "imagePath": "warrior.png",
       "initialStats": {
         "strength": 15,
         "intelligence": 6,
@@ -23,6 +24,7 @@
       "name": "Mage",
       "nameJp": "魔法使い",
       "description": "A master of arcane arts. High intelligence and spirit grant powerful magical abilities.",
+      "imagePath": "witch.png",
       "initialStats": {
         "strength": 6,
         "intelligence": 15,
@@ -41,6 +43,7 @@
       "name": "Paladin",
       "nameJp": "パラディン",
       "description": "A holy knight combining martial prowess with divine magic. Balanced stats with strong defense and healing abilities.",
+      "imagePath": "paladin.png",
       "initialStats": {
         "strength": 12,
         "intelligence": 10,
@@ -59,6 +62,7 @@
       "name": "Ninja",
       "nameJp": "忍者",
       "description": "A swift shadow warrior specializing in stealth and agility. Moderate stats with emphasis on speed and cunning.",
+      "imagePath": "ninja.png",
       "initialStats": {
         "strength": 11,
         "intelligence": 12,
@@ -77,6 +81,7 @@
       "name": "Enchantress",
       "nameJp": "エンチャントレス",
       "description": "A mystic weaver of charms and illusions. High intelligence and spirit with focus on support magic.",
+      "imagePath": "enchantress.png",
       "initialStats": {
         "strength": 5,
         "intelligence": 16,
@@ -95,6 +100,7 @@
       "name": "Miko",
       "nameJp": "巫女",
       "description": "A shrine maiden blessed with spiritual powers. Exceptional spirit and intelligence for divine magic and purification.",
+      "imagePath": "miko.png",
       "initialStats": {
         "strength": 7,
         "intelligence": 13,

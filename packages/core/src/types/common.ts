@@ -98,6 +98,7 @@ export interface BattleUnit {
     team: 'ally' | 'enemy';
     lastAttackTime?: number;
     attackInterval: number;
+    imagePath?: string;
 }
 
 export interface BattleConfig {
