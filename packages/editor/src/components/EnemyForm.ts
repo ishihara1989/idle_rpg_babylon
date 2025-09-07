@@ -1,4 +1,5 @@
 import { Enemy } from '@idle-rpg/core';
+import { ImageLoader, ImageInfo } from '../utils/imageLoader';
 
 export interface EnemyChangeEvent {
     enemy: Enemy;
@@ -10,14 +11,16 @@ export class EnemyForm {
     private currentEnemy: Enemy | null = null;
     private originalEnemy: Enemy | null = null;
     private onChangeCallback?: (event: EnemyChangeEvent) => void;
+    private availableImages: ImageInfo[] = [];
 
     constructor(container: HTMLElement) {
         this.container = container;
     }
 
-    setEnemy(enemy: Enemy): void {
+    async setEnemy(enemy: Enemy): Promise<void> {
         this.currentEnemy = JSON.parse(JSON.stringify(enemy));
         this.originalEnemy = JSON.parse(JSON.stringify(enemy));
+        await this.loadImages();
         this.render();
     }
 
@@ -61,6 +64,22 @@ export class EnemyForm {
                     <div class="form-group">
                         <label>Description:</label>
                         <textarea id="enemy-description" rows="3">${this.currentEnemy.description}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Enemy Image:</label>
+                        <select id="enemy-image" class="image-select">
+                            <option value="">No image selected</option>
+                            ${this.availableImages.map(img => `
+                                <option value="${img.filename}" ${this.currentEnemy?.imagePath === img.filename ? 'selected' : ''}>
+                                    ${img.displayName}
+                                </option>
+                            `).join('')}
+                        </select>
+                        <div id="image-preview" class="image-preview">
+                            ${this.currentEnemy?.imagePath ? `
+                                <img src="${ImageLoader.getEnemyImagePath(this.currentEnemy.imagePath)}" alt="Enemy preview" />
+                            ` : ''}
+                        </div>
                     </div>
                 </div>
 
@@ -170,6 +189,35 @@ export class EnemyForm {
                     background: #666;
                     cursor: not-allowed;
                 }
+                
+                .image-select {
+                    width: 100%;
+                    padding: 6px 8px;
+                    background: #1e1e1e;
+                    border: 1px solid #3c3c3c;
+                    color: white;
+                    border-radius: 4px;
+                    font-size: 13px;
+                    box-sizing: border-box;
+                }
+                
+                .image-select:focus {
+                    outline: none;
+                    border-color: #007acc;
+                }
+                
+                .image-preview {
+                    margin-top: 8px;
+                    text-align: center;
+                }
+                
+                .image-preview img {
+                    max-width: 200px;
+                    max-height: 200px;
+                    border-radius: 4px;
+                    border: 1px solid #3c3c3c;
+                    object-fit: contain;
+                }
             </style>
         `;
 
@@ -191,6 +239,11 @@ export class EnemyForm {
 
         this.addInputListener('enemy-description', (value) => {
             this.currentEnemy!.description = value;
+        });
+
+        this.addImageSelectListener('enemy-image', (value) => {
+            this.currentEnemy!.imagePath = value || undefined;
+            this.updateImagePreview(value);
         });
 
         // Stats listeners
@@ -225,6 +278,31 @@ export class EnemyForm {
             callback(value);
             this.notifyChange();
         });
+    }
+
+    private async loadImages(): Promise<void> {
+        this.availableImages = await ImageLoader.getEnemyImages();
+    }
+
+    private addImageSelectListener(id: string, callback: (value: string) => void): void {
+        const element = this.container.querySelector(`#${id}`) as HTMLSelectElement;
+        element?.addEventListener('change', (e) => {
+            callback((e.target as HTMLSelectElement).value);
+            this.notifyChange();
+        });
+    }
+
+    private updateImagePreview(imagePath: string): void {
+        const previewElement = this.container.querySelector('#image-preview');
+        if (!previewElement) return;
+
+        if (imagePath) {
+            previewElement.innerHTML = `
+                <img src="${ImageLoader.getEnemyImagePath(imagePath)}" alt="Enemy preview" />
+            `;
+        } else {
+            previewElement.innerHTML = '';
+        }
     }
 
     private resetChanges(): void {

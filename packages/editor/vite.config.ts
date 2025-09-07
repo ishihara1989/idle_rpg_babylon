@@ -13,6 +13,58 @@ export default defineConfig({
     {
       name: 'api-middleware',
       configureServer(server) {
+        server.middlewares.use('/api/get-character-images', async (req, res, next) => {
+          if (req.method !== 'GET') {
+            res.statusCode = 405;
+            res.end('Method not allowed');
+            return;
+          }
+
+          try {
+            const imagesDir = resolve(__dirname, './public/shared-data/images/character');
+            const files = await fs.readdir(imagesDir);
+            const imageFiles = files.filter(file => /\.(png|jpg|jpeg|gif|webp)$/i.test(file));
+            
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, images: imageFiles }));
+          } catch (error) {
+            console.error('Error reading character images:', error);
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ 
+              success: false, 
+              error: error instanceof Error ? error.message : 'Unknown error' 
+            }));
+          }
+        });
+
+        server.middlewares.use('/api/get-enemy-images', async (req, res, next) => {
+          if (req.method !== 'GET') {
+            res.statusCode = 405;
+            res.end('Method not allowed');
+            return;
+          }
+
+          try {
+            const imagesDir = resolve(__dirname, './public/shared-data/images/mob');
+            const files = await fs.readdir(imagesDir);
+            const imageFiles = files.filter(file => /\.(png|jpg|jpeg|gif|webp)$/i.test(file));
+            
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, images: imageFiles }));
+          } catch (error) {
+            console.error('Error reading enemy images:', error);
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ 
+              success: false, 
+              error: error instanceof Error ? error.message : 'Unknown error' 
+            }));
+          }
+        });
+
         server.middlewares.use('/api/save-shared-data', async (req, res, next) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;

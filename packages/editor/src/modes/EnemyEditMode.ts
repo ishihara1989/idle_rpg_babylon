@@ -37,6 +37,10 @@ export class EnemyEditMode extends BaseEditorMode {
     }
 
     renderSidebar(sidebarElement: HTMLElement): void {
+        this.renderSidebarAsync(sidebarElement);
+    }
+
+    private async renderSidebarAsync(sidebarElement: HTMLElement): Promise<void> {
         this.sidebarElement = sidebarElement;
         sidebarElement.innerHTML = '';
         
@@ -205,7 +209,7 @@ export class EnemyEditMode extends BaseEditorMode {
         
         // Select first enemy by default
         if (this.enemies.length > 0 && !this.selectedEnemy) {
-            this.selectEnemy(this.enemies[0].id);
+            await this.selectEnemy(this.enemies[0].id);
         }
     }
 
@@ -223,10 +227,10 @@ export class EnemyEditMode extends BaseEditorMode {
         // Enemy selection
         const enemyItems = container.querySelectorAll('.enemy-item');
         enemyItems.forEach(item => {
-            item.addEventListener('click', () => {
+            item.addEventListener('click', async () => {
                 const enemyId = item.getAttribute('data-enemy-id');
                 if (enemyId) {
-                    this.selectEnemy(enemyId);
+                    await this.selectEnemy(enemyId);
                 }
             });
         });
@@ -242,7 +246,7 @@ export class EnemyEditMode extends BaseEditorMode {
         reloadBtn?.addEventListener('click', () => this.reloadData());
     }
 
-    private selectEnemy(enemyId: string): void {
+    private async selectEnemy(enemyId: string): Promise<void> {
         const enemy = this.enemies.find(e => e.id === enemyId);
         if (!enemy) return;
 
@@ -253,7 +257,9 @@ export class EnemyEditMode extends BaseEditorMode {
         });
 
         this.selectedEnemy = enemy;
-        this.enemyForm?.setEnemy(enemy);
+        if (this.enemyForm) {
+            await this.enemyForm.setEnemy(enemy);
+        }
     }
 
     private async loadEnemies(): Promise<void> {
@@ -264,7 +270,7 @@ export class EnemyEditMode extends BaseEditorMode {
             this.hasUnsavedChanges = false;
             
             if (this.sidebarElement) {
-                this.renderSidebar(this.sidebarElement);
+                this.renderSidebarAsync(this.sidebarElement);
             }
         } else {
             console.error('Failed to load enemies:', result.error);
@@ -274,7 +280,7 @@ export class EnemyEditMode extends BaseEditorMode {
             this.hasUnsavedChanges = true;
             
             if (this.sidebarElement) {
-                this.renderSidebar(this.sidebarElement);
+                this.renderSidebarAsync(this.sidebarElement);
             }
         }
     }

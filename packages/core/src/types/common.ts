@@ -43,6 +43,7 @@ export interface CharacterClass {
     name: string;
     nameJp: string;
     description: string;
+    imagePath?: string;
     initialStats: CharacterStats;
     levelGrowth: LevelGrowthStats;
 }
@@ -75,6 +76,7 @@ export interface Enemy {
     name: string;
     nameJp: string;
     description: string;
+    imagePath?: string;
     stats: EnemyStats;
 }
 

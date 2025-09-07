@@ -1,5 +1,6 @@
 import { CharacterClass } from '@idle-rpg/core';
 import { StatusCalculations } from '@idle-rpg/core';
+import { ImageLoader, ImageInfo } from '../utils/imageLoader';
 
 export interface CharacterClassChangeEvent {
     characterClass: CharacterClass;
@@ -11,14 +12,16 @@ export class CharacterClassForm {
     private currentCharacterClass: CharacterClass | null = null;
     private originalCharacterClass: CharacterClass | null = null;
     private onChangeCallback?: (event: CharacterClassChangeEvent) => void;
+    private availableImages: ImageInfo[] = [];
 
     constructor(container: HTMLElement) {
         this.container = container;
     }
 
-    setCharacterClass(characterClass: CharacterClass): void {
+    async setCharacterClass(characterClass: CharacterClass): Promise<void> {
         this.currentCharacterClass = JSON.parse(JSON.stringify(characterClass));
         this.originalCharacterClass = JSON.parse(JSON.stringify(characterClass));
+        await this.loadImages();
         this.render();
     }
 
@@ -62,6 +65,22 @@ export class CharacterClassForm {
                     <div class="form-group">
                         <label>Description:</label>
                         <textarea id="char-description" rows="3">${this.currentCharacterClass.description}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Character Image:</label>
+                        <select id="char-image" class="image-select">
+                            <option value="">No image selected</option>
+                            ${this.availableImages.map(img => `
+                                <option value="${img.filename}" ${this.currentCharacterClass?.imagePath === img.filename ? 'selected' : ''}>
+                                    ${img.displayName}
+                                </option>
+                            `).join('')}
+                        </select>
+                        <div id="image-preview" class="image-preview">
+                            ${this.currentCharacterClass?.imagePath ? `
+                                <img src="${ImageLoader.getImagePath(this.currentCharacterClass.imagePath)}" alt="Character preview" />
+                            ` : ''}
+                        </div>
                     </div>
                 </div>
 
@@ -226,6 +245,35 @@ export class CharacterClassForm {
                     background: #666;
                     cursor: not-allowed;
                 }
+                
+                .image-select {
+                    width: 100%;
+                    padding: 6px 8px;
+                    background: #1e1e1e;
+                    border: 1px solid #3c3c3c;
+                    color: white;
+                    border-radius: 4px;
+                    font-size: 13px;
+                    box-sizing: border-box;
+                }
+                
+                .image-select:focus {
+                    outline: none;
+                    border-color: #007acc;
+                }
+                
+                .image-preview {
+                    margin-top: 8px;
+                    text-align: center;
+                }
+                
+                .image-preview img {
+                    max-width: 200px;
+                    max-height: 200px;
+                    border-radius: 4px;
+                    border: 1px solid #3c3c3c;
+                    object-fit: contain;
+                }
             </style>
         `;
 
@@ -248,6 +296,11 @@ export class CharacterClassForm {
 
         this.addInputListener('char-description', (value) => {
             this.currentCharacterClass!.description = value;
+        });
+
+        this.addImageSelectListener('char-image', (value) => {
+            this.currentCharacterClass!.imagePath = value || undefined;
+            this.updateImagePreview(value);
         });
 
         // Initial stats listeners
@@ -366,6 +419,31 @@ export class CharacterClassForm {
             link.click();
             
             URL.revokeObjectURL(url);
+        }
+    }
+
+    private async loadImages(): Promise<void> {
+        this.availableImages = await ImageLoader.getCharacterImages();
+    }
+
+    private addImageSelectListener(id: string, callback: (value: string) => void): void {
+        const element = this.container.querySelector(`#${id}`) as HTMLSelectElement;
+        element?.addEventListener('change', (e) => {
+            callback((e.target as HTMLSelectElement).value);
+            this.notifyChange();
+        });
+    }
+
+    private updateImagePreview(imagePath: string): void {
+        const previewElement = this.container.querySelector('#image-preview');
+        if (!previewElement) return;
+
+        if (imagePath) {
+            previewElement.innerHTML = `
+                <img src="${ImageLoader.getImagePath(imagePath)}" alt="Character preview" />
+            `;
+        } else {
+            previewElement.innerHTML = '';
         }
     }
 

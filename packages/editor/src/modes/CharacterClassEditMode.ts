@@ -37,7 +37,7 @@ export class CharacterClassEditMode extends BaseEditorMode {
         }
     }
 
-    renderSidebar(sidebarElement: HTMLElement): void {
+    async renderSidebar(sidebarElement: HTMLElement): Promise<void> {
         this.sidebarElement = sidebarElement;
         sidebarElement.innerHTML = '';
         
@@ -200,7 +200,7 @@ export class CharacterClassEditMode extends BaseEditorMode {
         
         // Select first character by default
         if (this.characterClasses.length > 0 && !this.selectedCharacterClass) {
-            this.selectCharacterClass(this.characterClasses[0].id);
+            await this.selectCharacterClass(this.characterClasses[0].id);
         }
     }
 
@@ -217,10 +217,10 @@ export class CharacterClassEditMode extends BaseEditorMode {
         // Character selection
         const characterItems = container.querySelectorAll('.character-item');
         characterItems.forEach(item => {
-            item.addEventListener('click', () => {
+            item.addEventListener('click', async () => {
                 const characterId = item.getAttribute('data-character-id');
                 if (characterId) {
-                    this.selectCharacterClass(characterId);
+                    await this.selectCharacterClass(characterId);
                 }
             });
         });
@@ -236,7 +236,7 @@ export class CharacterClassEditMode extends BaseEditorMode {
         reloadBtn?.addEventListener('click', () => this.reloadData());
     }
 
-    private selectCharacterClass(characterId: string): void {
+    private async selectCharacterClass(characterId: string): Promise<void> {
         const character = this.characterClasses.find(c => c.id === characterId);
         if (!character) return;
 
@@ -247,7 +247,9 @@ export class CharacterClassEditMode extends BaseEditorMode {
         });
 
         this.selectedCharacterClass = character;
-        this.characterForm?.setCharacterClass(character);
+        if (this.characterForm) {
+            await this.characterForm.setCharacterClass(character);
+        }
     }
 
     private async loadCharacterClasses(): Promise<void> {
