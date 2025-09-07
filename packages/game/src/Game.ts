@@ -29,7 +29,7 @@ export class Game {
     private async loadMasterData(): Promise<void> {
         try {
             const loader = MasterDataLoader.getInstance();
-            await loader.loadMasterData('./assets/data');
+            await loader.loadMasterData('./shared-data/MasterData');
             console.log('Master data loaded successfully');
         } catch (error) {
             console.error('Failed to initialize master data:', error);
@@ -60,7 +60,7 @@ export class Game {
             console.log('Reloading master data due to external changes...');
 
             const loader = MasterDataLoader.getInstance();
-            await loader.reloadMasterData('./assets/data');
+            await loader.reloadMasterData('./shared-data/MasterData');
 
             // Optionally refresh current scene or show notification
             this.showDataUpdateNotification();
