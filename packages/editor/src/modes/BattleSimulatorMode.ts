@@ -6,7 +6,10 @@ import {
     BattleConfig,
     getMasterData,
     CharacterClass,
-    Enemy
+    Enemy,
+    StageData,
+    SubStage,
+    Wave
 } from '@idle-rpg/core';
 
 export class BattleSimulatorMode extends BaseEditorMode {
@@ -15,9 +18,15 @@ export class BattleSimulatorMode extends BaseEditorMode {
     private battleEngine: BattleEngine | null = null;
     private battleState: BattleState | null = null;
     private allyConfigs: Array<{ characterClassId: string; level: number }> = [];
-    private enemyConfigs: Array<{ enemyId: string }> = [];
     private characterClasses: CharacterClass[] = [];
     private enemies: Enemy[] = [];
+    private stageData: StageData = { regions: [] };
+    
+    // Stage progression state
+    private selectedRegionId: string = '';
+    private selectedSubStageId: string = '';
+    private currentWaveIndex: number = 0;
+    private stageProgressionState: 'selecting' | 'battling' | 'wave-cleared' | 'stage-complete' = 'selecting';
 
     constructor(scene: Scene) {
         super(
@@ -35,11 +44,13 @@ export class BattleSimulatorMode extends BaseEditorMode {
         if (masterData) {
             this.characterClasses = masterData.characterClasses;
             this.enemies = masterData.enemies;
-            console.log(`BattleSimulatorMode: Loaded ${this.characterClasses.length} character classes, ${this.enemies.length} enemies`);
+            this.stageData = masterData.stages;
+            console.log(`BattleSimulatorMode: Loaded ${this.characterClasses.length} character classes, ${this.enemies.length} enemies, ${this.stageData.regions.length} regions`);
         } else {
             console.warn('BattleSimulatorMode: Master data not available - using empty arrays');
             this.characterClasses = [];
             this.enemies = [];
+            this.stageData = { regions: [] };
         }
     }
 
@@ -65,7 +76,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private setupDefaultConfigs(): void {
-        console.log(`BattleSimulatorMode: Setting up default configs with ${this.characterClasses.length} character classes, ${this.enemies.length} enemies`);
+        console.log(`BattleSimulatorMode: Setting up default configs with ${this.characterClasses.length} character classes, ${this.enemies.length} enemies, ${this.stageData.regions.length} regions`);
         
         if (this.characterClasses.length > 0 && this.allyConfigs.length === 0) {
             this.allyConfigs = [
@@ -74,31 +85,89 @@ export class BattleSimulatorMode extends BaseEditorMode {
             console.log(`BattleSimulatorMode: Added default ally config: ${this.characterClasses[0].nameJp} (Level 1)`);
         }
         
-        if (this.enemies.length > 0 && this.enemyConfigs.length === 0) {
-            this.enemyConfigs = [
-                { enemyId: this.enemies[0].id }
-            ];
-            console.log(`BattleSimulatorMode: Added default enemy config: ${this.enemies[0].nameJp}`);
+        // Set default stage selection
+        if (this.stageData.regions.length > 0 && !this.selectedRegionId) {
+            this.selectedRegionId = this.stageData.regions[0].id;
+            if (this.stageData.regions[0].subStages.length > 0) {
+                this.selectedSubStageId = this.stageData.regions[0].subStages[0].id;
+            }
+            this.currentWaveIndex = 0;
+            console.log(`BattleSimulatorMode: Set default stage selection: ${this.selectedRegionId}/${this.selectedSubStageId}`);
         }
         
         if (this.characterClasses.length === 0) {
             console.warn('BattleSimulatorMode: No character classes available - battle simulator will not work properly');
         }
         
-        if (this.enemies.length === 0) {
-            console.warn('BattleSimulatorMode: No enemies available - battle simulator will not work properly');
+        if (this.stageData.regions.length === 0) {
+            console.warn('BattleSimulatorMode: No stage data available - battle simulator will not work properly');
         }
     }
 
+    private getCurrentStage(): SubStage | null {
+        const region = this.stageData.regions.find(r => r.id === this.selectedRegionId);
+        if (!region) return null;
+        return region.subStages.find(s => s.id === this.selectedSubStageId) || null;
+    }
+
+    private getCurrentWave(): Wave | null {
+        const stage = this.getCurrentStage();
+        if (!stage || this.currentWaveIndex >= stage.waves.length) return null;
+        return stage.waves[this.currentWaveIndex];
+    }
+
+    private getEnemyConfigsFromWave(wave: Wave): Array<{ enemyId: string }> {
+        const enemyConfigs: Array<{ enemyId: string }> = [];
+        for (const enemyComp of wave.enemies) {
+            for (let i = 0; i < enemyComp.count; i++) {
+                enemyConfigs.push({ enemyId: enemyComp.enemyId });
+            }
+        }
+        return enemyConfigs;
+    }
+
+    private canProgressToNextWave(): boolean {
+        const stage = this.getCurrentStage();
+        return stage ? this.currentWaveIndex < stage.waves.length - 1 : false;
+    }
+
+    private progressToNextWave(): void {
+        if (this.canProgressToNextWave()) {
+            this.currentWaveIndex++;
+            this.stageProgressionState = 'selecting';
+            console.log(`Progressed to wave ${this.currentWaveIndex + 1}`);
+        } else {
+            this.stageProgressionState = 'stage-complete';
+            console.log('Stage completed!');
+        }
+    }
+
+    private resetStageProgression(): void {
+        this.currentWaveIndex = 0;
+        this.stageProgressionState = 'selecting';
+    }
+
     private startBattle(): void {
-        if (this.allyConfigs.length === 0 || this.enemyConfigs.length === 0) {
-            alert('味方と敵の両方を設定してください');
+        if (this.allyConfigs.length === 0) {
+            alert('味方を設定してください');
+            return;
+        }
+
+        const currentWave = this.getCurrentWave();
+        if (!currentWave) {
+            alert('有効なステージとウェーブを選択してください');
+            return;
+        }
+
+        const enemyConfigs = this.getEnemyConfigsFromWave(currentWave);
+        if (enemyConfigs.length === 0) {
+            alert('選択されたウェーブに敵が設定されていません');
             return;
         }
 
         const config: BattleConfig = {
             allies: this.allyConfigs,
-            enemies: this.enemyConfigs
+            enemies: enemyConfigs
         };
 
         if (this.battleEngine) {
@@ -111,15 +180,43 @@ export class BattleSimulatorMode extends BaseEditorMode {
             (state: BattleState) => {
                 this.battleState = state;
                 this.updateBattleDisplay();
+                
+                // Handle battle end and wave progression
+                if (!state.isActive) {
+                    this.handleBattleEnd(state);
+                }
             }
         );
 
         try {
             this.battleEngine.startBattle(config);
+            this.stageProgressionState = 'battling';
         } catch (error) {
             console.error('Battle start error:', error);
             alert('戦闘開始時にエラーが発生しました: ' + (error as Error).message);
         }
+    }
+
+    private handleBattleEnd(state: BattleState): void {
+        const alliesAlive = state.allies.some(unit => unit.isAlive);
+        const enemiesAlive = state.enemies.some(unit => unit.isAlive);
+        
+        if (alliesAlive && !enemiesAlive) {
+            // Victory - check if we can progress to next wave
+            if (this.canProgressToNextWave()) {
+                this.stageProgressionState = 'wave-cleared';
+            } else {
+                this.stageProgressionState = 'stage-complete';
+            }
+        } else {
+            // Defeat - reset to selection state
+            this.stageProgressionState = 'selecting';
+        }
+        
+        // Update UI to reflect new state
+        setTimeout(() => {
+            this.renderSidebar(document.querySelector('.sidebar') as HTMLElement);
+        }, 100);
     }
 
     private stopBattle(): void {
@@ -190,6 +287,9 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     renderSidebar(sidebarElement: HTMLElement): void {
+        const currentStage = this.getCurrentStage();
+        const currentWave = this.getCurrentWave();
+        
         sidebarElement.innerHTML = `
             <style>
                 .battle-simulator-controls {
@@ -274,9 +374,11 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 .battle-simulator-controls .action-buttons {
                     display: flex;
                     gap: 8px;
+                    flex-wrap: wrap;
                 }
                 .battle-simulator-controls .action-buttons button {
                     flex: 1;
+                    min-width: 80px;
                 }
                 .battle-teams {
                     display: flex;
@@ -296,6 +398,37 @@ export class BattleSimulatorMode extends BaseEditorMode {
                     padding: 8px; font-size: 12px;
                 }
                 .log-message { margin-bottom: 4px; }
+                .stage-info {
+                    background: #2d2d2d;
+                    border: 1px solid #3c3c3c;
+                    border-radius: 4px;
+                    padding: 8px;
+                    margin-bottom: 8px;
+                    font-size: 12px;
+                }
+                .stage-info .current-wave {
+                    color: #4CAF50;
+                    font-weight: bold;
+                }
+                .completion-message {
+                    background: #4CAF50;
+                    color: white;
+                    padding: 8px;
+                    border-radius: 4px;
+                    text-align: center;
+                    font-weight: bold;
+                }
+                .victory-message {
+                    background: #2196F3;
+                    color: white;
+                    padding: 8px;
+                    border-radius: 4px;
+                    text-align: center;
+                    font-weight: bold;
+                }
+                .stage-selection {
+                    margin-bottom: 8px;
+                }
             </style>
             <div class="battle-simulator-controls">
                 <h3>戦闘シミュレーター</h3>
@@ -315,22 +448,48 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 </div>
 
                 <div class="section">
-                    <h4>敵設定 (1-16体)</h4>
-                    ${this.enemies.length > 0 ? `
-                        <div id="enemy-config" class="config-list">
-                            ${this.renderEnemyConfig()}
+                    <h4>ステージ選択</h4>
+                    ${this.stageData.regions.length > 0 ? `
+                        <div class="stage-selection">
+                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: white;">地域:</label>
+                            <select id="region-select">
+                                ${this.stageData.regions.map(region => `
+                                    <option value="${region.id}" ${region.id === this.selectedRegionId ? 'selected' : ''}>
+                                        ${region.nameJp}
+                                    </option>
+                                `).join('')}
+                            </select>
                         </div>
-                        <button id="add-enemy" class="add-button" ${this.enemyConfigs.length >= 16 ? 'disabled' : ''}>敵を追加</button>
+                        <div class="stage-selection">
+                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: white;">サブステージ:</label>
+                            <select id="substage-select">
+                                ${this.renderSubStageOptions()}
+                            </select>
+                        </div>
+                        <div class="stage-info">
+                            ${currentStage && currentWave ? `
+                                <div class="current-wave">
+                                    現在: ${currentWave.nameJp} (${this.currentWaveIndex + 1}/${currentStage.waves.length})
+                                </div>
+                                <div>敵構成: ${currentWave.enemies.map(e => {
+                                    const enemy = this.enemies.find(en => en.id === e.enemyId);
+                                    return enemy ? `${enemy.nameJp} x${e.count}` : `${e.enemyId} x${e.count}`;
+                                }).join(', ')}</div>
+                            ` : `
+                                <div>ステージを選択してください</div>
+                            `}
+                        </div>
                     ` : `
                         <div style="color: #f48771; padding: 8px; font-size: 12px;">
-                            敵のデータが読み込まれていません
+                            ステージデータが読み込まれていません
                         </div>
                     `}
                 </div>
 
+                ${this.renderProgressionStatus()}
+
                 <div class="section action-buttons">
-                    <button id="start-battle" ${this.battleEngine?.isActive() || this.characterClasses.length === 0 || this.enemies.length === 0 ? 'disabled' : ''}>戦闘開始</button>
-                    <button id="stop-battle" ${!this.battleEngine?.isActive() ? 'disabled' : ''}>戦闘停止</button>
+                    ${this.renderActionButtons()}
                 </div>
 
                 <div class="section" style="flex: 1; display: flex; flex-direction: column; min-height: 100px;">
@@ -365,25 +524,83 @@ export class BattleSimulatorMode extends BaseEditorMode {
         `).join('');
     }
 
-    private renderEnemyConfig(): string {
-        return this.enemyConfigs.map((config, index) => `
-            <div class="config-item enemy-config-item">
-                <div class="config-item-row">
-                    <select data-enemy-index="${index}" data-field="enemyId">
-                        ${this.enemies.map(enemy => `
-                            <option value="${enemy.id}" ${enemy.id === config.enemyId ? 'selected' : ''}>${enemy.nameJp}</option>
-                        `).join('')}
-                    </select>
-                    <button data-enemy-index="${index}" class="remove-enemy">削除</button>
-                </div>
-            </div>
+    private renderSubStageOptions(): string {
+        const region = this.stageData.regions.find(r => r.id === this.selectedRegionId);
+        if (!region) return '<option>地域を選択してください</option>';
+        
+        return region.subStages.map(subStage => `
+            <option value="${subStage.id}" ${subStage.id === this.selectedSubStageId ? 'selected' : ''}>
+                ${subStage.nameJp}
+            </option>
         `).join('');
     }
+
+    private renderProgressionStatus(): string {
+        switch (this.stageProgressionState) {
+            case 'wave-cleared':
+                return `
+                    <div class="section">
+                        <div class="victory-message">
+                            ウェーブクリア！
+                        </div>
+                    </div>
+                `;
+            case 'stage-complete':
+                return `
+                    <div class="section">
+                        <div class="completion-message">
+                            ステージクリア！
+                        </div>
+                    </div>
+                `;
+            default:
+                return '';
+        }
+    }
+
+    private renderActionButtons(): string {
+        const canStartBattle = this.characterClasses.length > 0 && 
+                               this.stageData.regions.length > 0 && 
+                               this.allyConfigs.length > 0 && 
+                               !this.battleEngine?.isActive() &&
+                               this.stageProgressionState !== 'battling';
+
+        switch (this.stageProgressionState) {
+            case 'selecting':
+                return `
+                    <button id="start-battle" ${!canStartBattle ? 'disabled' : ''}>戦闘開始</button>
+                    <button id="stop-battle" ${!this.battleEngine?.isActive() ? 'disabled' : ''}>戦闘停止</button>
+                `;
+            case 'battling':
+                return `
+                    <button id="start-battle" disabled>戦闘開始</button>
+                    <button id="stop-battle">戦闘停止</button>
+                `;
+            case 'wave-cleared':
+                return `
+                    <button id="next-wave">次のウェーブ</button>
+                    <button id="restart-stage">最初からやり直し</button>
+                    <button id="stop-battle" disabled>戦闘停止</button>
+                `;
+            case 'stage-complete':
+                return `
+                    <button id="restart-stage">最初からやり直し</button>
+                    <button id="stop-battle" disabled>戦闘停止</button>
+                `;
+            default:
+                return `
+                    <button id="start-battle" disabled>戦闘開始</button>
+                    <button id="stop-battle" disabled>戦闘停止</button>
+                `;
+        }
+    }
+
 
     private attachEventListeners(): void {
         const sidebar = document.querySelector('.sidebar') as HTMLElement;
         if (!sidebar) return;
 
+        // Ally management
         sidebar.querySelector('#add-ally')?.addEventListener('click', () => {
             if (this.allyConfigs.length < 6 && this.characterClasses.length > 0) {
                 this.allyConfigs.push({
@@ -394,15 +611,28 @@ export class BattleSimulatorMode extends BaseEditorMode {
             }
         });
 
-        sidebar.querySelector('#add-enemy')?.addEventListener('click', () => {
-            if (this.enemyConfigs.length < 16 && this.enemies.length > 0) {
-                this.enemyConfigs.push({
-                    enemyId: this.enemies[0].id
-                });
-                this.renderSidebar(sidebar);
+        // Stage selection
+        sidebar.querySelector('#region-select')?.addEventListener('change', (e) => {
+            const regionId = (e.target as HTMLSelectElement).value;
+            this.selectedRegionId = regionId;
+            
+            // Reset to first sub-stage of the new region
+            const region = this.stageData.regions.find(r => r.id === regionId);
+            if (region && region.subStages.length > 0) {
+                this.selectedSubStageId = region.subStages[0].id;
             }
+            this.resetStageProgression();
+            this.renderSidebar(sidebar);
         });
 
+        sidebar.querySelector('#substage-select')?.addEventListener('change', (e) => {
+            const subStageId = (e.target as HTMLSelectElement).value;
+            this.selectedSubStageId = subStageId;
+            this.resetStageProgression();
+            this.renderSidebar(sidebar);
+        });
+
+        // Battle actions
         sidebar.querySelector('#start-battle')?.addEventListener('click', () => {
             this.startBattle();
             this.renderSidebar(sidebar);
@@ -410,33 +640,42 @@ export class BattleSimulatorMode extends BaseEditorMode {
 
         sidebar.querySelector('#stop-battle')?.addEventListener('click', () => {
             this.stopBattle();
+            this.stageProgressionState = 'selecting';
             this.renderSidebar(sidebar);
         });
 
+        // Wave progression actions
+        sidebar.querySelector('#next-wave')?.addEventListener('click', () => {
+            this.progressToNextWave();
+            this.renderSidebar(sidebar);
+        });
+
+        sidebar.querySelector('#restart-stage')?.addEventListener('click', () => {
+            this.resetStageProgression();
+            this.renderSidebar(sidebar);
+        });
+
+        // Ally config changes
         sidebar.addEventListener('change', (e) => {
             const target = e.target as HTMLElement;
             if (target.tagName === 'SELECT' || target.tagName === 'INPUT') {
-                this.handleConfigChange(target as HTMLInputElement | HTMLSelectElement);
+                this.handleAllyConfigChange(target as HTMLInputElement | HTMLSelectElement);
             }
         });
 
+        // Remove ally
         sidebar.addEventListener('click', (e) => {
             const target = e.target as HTMLElement;
             if (target.classList.contains('remove-ally')) {
                 const index = parseInt(target.dataset.allyIndex || '0');
                 this.allyConfigs.splice(index, 1);
                 this.renderSidebar(sidebar);
-            } else if (target.classList.contains('remove-enemy')) {
-                const index = parseInt(target.dataset.enemyIndex || '0');
-                this.enemyConfigs.splice(index, 1);
-                this.renderSidebar(sidebar);
             }
         });
     }
 
-    private handleConfigChange(element: HTMLInputElement | HTMLSelectElement): void {
+    private handleAllyConfigChange(element: HTMLInputElement | HTMLSelectElement): void {
         const allyIndex = element.dataset.allyIndex;
-        const enemyIndex = element.dataset.enemyIndex;
         const field = element.dataset.field;
 
         if (allyIndex !== undefined && field) {
@@ -446,9 +685,6 @@ export class BattleSimulatorMode extends BaseEditorMode {
             } else if (field === 'level') {
                 this.allyConfigs[index].level = parseInt(element.value) || 1;
             }
-        } else if (enemyIndex !== undefined && field === 'enemyId') {
-            const index = parseInt(enemyIndex);
-            this.enemyConfigs[index].enemyId = element.value;
         }
     }
 

@@ -6,7 +6,7 @@
       "nameJp": "スライム",
       "description": "A weak gelatinous creature that bounces around.",
       "stats": {
-        "hp": 30,
+        "hp": 100,
         "attack": 8
       }
     },
@@ -16,8 +16,8 @@
       "nameJp": "ゴブリン",
       "description": "A small, mischievous green creature with basic weapons.",
       "stats": {
-        "hp": 50,
-        "attack": 12
+        "hp": 70,
+        "attack": 15
       }
     },
     {
