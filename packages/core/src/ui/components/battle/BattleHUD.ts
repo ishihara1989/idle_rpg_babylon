@@ -237,6 +237,8 @@ export class BattleHUD {
         this.allies = allies;
         this.enemies = enemies;
 
+        this.hpBars.clear();
+
         this.updateAlliesDisplay();
         this.updateEnemiesDisplay();
     }
@@ -245,7 +247,7 @@ export class BattleHUD {
         if (!this.alliesPanel) return;
 
         // Clear existing HP bars for allies
-        this.alliesPanel.children.forEach(child => {
+        [...this.alliesPanel.children].forEach(child => {
             this.alliesPanel?.removeControl(child);
             child.dispose();
         });
@@ -263,7 +265,7 @@ export class BattleHUD {
         if (!this.enemiesPanel) return;
 
         // Clear existing HP bars for enemies
-        this.enemiesPanel.children.forEach(child => {
+        [...this.enemiesPanel.children].forEach(child => {
             this.enemiesPanel?.removeControl(child);
             child.dispose();
         });

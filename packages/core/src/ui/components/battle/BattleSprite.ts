@@ -66,7 +66,7 @@ export class BattleSprite {
                 if (this.config.team === 'ally') {
                     texturePath = `/shared-data/images/character/${this.battleUnit.imagePath}`;
                 } else {
-                    texturePath = `/shared-data/images/enemy/${this.battleUnit.imagePath}`;
+                    texturePath = `/shared-data/images/mob/${this.battleUnit.imagePath}`;
                 }
 
                 const texture = new Texture(texturePath, this.scene);
