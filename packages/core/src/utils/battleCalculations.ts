@@ -12,6 +12,7 @@ export const BattleCalculations = {
         level: number, 
         index: number
     ): BattleUnit => {
+        
         const statsAtLevel = StatusCalculations.calculateStatsWithLevel(
             characterClass.initialStats,
             characterClass.levelGrowth,
@@ -19,7 +20,7 @@ export const BattleCalculations = {
         );
         const calculatedStats = StatusCalculations.calculateStats(statsAtLevel);
         
-        return {
+        const unit: BattleUnit = {
             id: `ally_${characterClass.id}_${index}`,
             name: characterClass.name,
             nameJp: characterClass.nameJp,
@@ -27,14 +28,17 @@ export const BattleCalculations = {
             maxHp: calculatedStats.hp,
             attack: Math.max(calculatedStats.physicalAttack, calculatedStats.magicAttack),
             isAlive: true,
-            team: 'ally',
+            team: 'ally' as const,
             attackInterval: 1000,
             imagePath: characterClass.imagePath
         };
+        
+        return unit;
     },
 
     createEnemyBattleUnit: (enemy: Enemy, index: number): BattleUnit => {
-        return {
+        
+        const unit: BattleUnit = {
             id: `enemy_${enemy.id}_${index}`,
             name: enemy.name,
             nameJp: enemy.nameJp,
@@ -42,10 +46,12 @@ export const BattleCalculations = {
             maxHp: enemy.stats.hp,
             attack: enemy.stats.attack,
             isAlive: true,
-            team: 'enemy',
+            team: 'enemy' as const,
             attackInterval: 1100,
             imagePath: enemy.imagePath
         };
+        
+        return unit;
     },
 
     initializeBattleUnits: (

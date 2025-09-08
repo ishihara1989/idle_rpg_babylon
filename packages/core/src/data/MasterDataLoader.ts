@@ -1,5 +1,11 @@
-import { MasterData, CharacterClass, CharacterStats, LevelGrowthStats, SaveData, CharacterSaveData, Enemy, StageData } from '../types/common';
+import { MasterData, CharacterClass, SaveData, CharacterSaveData, Enemy, StageData } from '../types/common';
 import { setMasterData } from './masterData';
+import { 
+    validateCharacterClass, 
+    validateEnemy, 
+    validateRegion,
+    ValidationException
+} from '../utils/validation';
 
 export class MasterDataLoader {
     private static instance: MasterDataLoader | null = null;
@@ -128,78 +134,16 @@ export class MasterDataLoader {
             throw new Error('Character classes must be an array');
         }
 
-        return classes.map((cls, index) => {
-            if (!cls.id || typeof cls.id !== 'string') {
-                throw new Error(`Character class at index ${index} missing valid id`);
+        try {
+            return classes.map((cls, index) => validateCharacterClass(cls, index));
+        } catch (error) {
+            if (error instanceof ValidationException) {
+                throw new Error(`Character class validation failed: ${error.message}`);
             }
-            
-            if (!cls.name || typeof cls.name !== 'string') {
-                throw new Error(`Character class ${cls.id} missing valid name`);
-            }
-
-            if (!cls.nameJp || typeof cls.nameJp !== 'string') {
-                throw new Error(`Character class ${cls.id} missing valid nameJp`);
-            }
-            
-            if (!cls.description || typeof cls.description !== 'string') {
-                throw new Error(`Character class ${cls.id} missing valid description`);
-            }
-            
-            if (!cls.initialStats) {
-                throw new Error(`Character class ${cls.id} missing initialStats`);
-            }
-
-            if (!cls.levelGrowth) {
-                throw new Error(`Character class ${cls.id} missing levelGrowth`);
-            }
-
-            const stats = this.validateCharacterStats(cls.initialStats, cls.id);
-            const levelGrowth = this.validateLevelGrowthStats(cls.levelGrowth, cls.id);
-            
-            return {
-                id: cls.id,
-                name: cls.name,
-                nameJp: cls.nameJp,
-                description: cls.description,
-                initialStats: stats,
-                levelGrowth: levelGrowth
-            };
-        });
-    }
-
-    private validateCharacterStats(stats: any, classId: string): CharacterStats {
-        const requiredStats = ['strength', 'intelligence', 'stamina', 'spirit'];
-        
-        for (const stat of requiredStats) {
-            if (typeof stats[stat] !== 'number' || stats[stat] < 0) {
-                throw new Error(`Character class ${classId} has invalid ${stat} value`);
-            }
+            throw error;
         }
-        
-        return {
-            strength: stats.strength,
-            intelligence: stats.intelligence,
-            stamina: stats.stamina,
-            spirit: stats.spirit
-        };
     }
 
-    private validateLevelGrowthStats(levelGrowth: any, classId: string): LevelGrowthStats {
-        const requiredStats = ['strength', 'intelligence', 'stamina', 'spirit'];
-        
-        for (const stat of requiredStats) {
-            if (typeof levelGrowth[stat] !== 'number' || levelGrowth[stat] < 0) {
-                throw new Error(`Character class ${classId} has invalid level growth ${stat} value`);
-            }
-        }
-        
-        return {
-            strength: levelGrowth.strength,
-            intelligence: levelGrowth.intelligence,
-            stamina: levelGrowth.stamina,
-            spirit: levelGrowth.spirit
-        };
-    }
 
     private createInitialSave(characterClasses: CharacterClass[]): SaveData {
         const characters: CharacterSaveData[] = characterClasses.map(cls => ({
@@ -218,46 +162,14 @@ export class MasterDataLoader {
             throw new Error('Enemies must be an array');
         }
 
-        return enemies.map((enemy, index) => {
-            if (!enemy.id || typeof enemy.id !== 'string') {
-                throw new Error(`Enemy at index ${index} missing valid id`);
+        try {
+            return enemies.map((enemy, index) => validateEnemy(enemy, index));
+        } catch (error) {
+            if (error instanceof ValidationException) {
+                throw new Error(`Enemy validation failed: ${error.message}`);
             }
-            
-            if (!enemy.name || typeof enemy.name !== 'string') {
-                throw new Error(`Enemy ${enemy.id} missing valid name`);
-            }
-
-            if (!enemy.nameJp || typeof enemy.nameJp !== 'string') {
-                throw new Error(`Enemy ${enemy.id} missing valid nameJp`);
-            }
-            
-            if (!enemy.description || typeof enemy.description !== 'string') {
-                throw new Error(`Enemy ${enemy.id} missing valid description`);
-            }
-            
-            if (!enemy.stats) {
-                throw new Error(`Enemy ${enemy.id} missing stats`);
-            }
-
-            if (typeof enemy.stats.hp !== 'number' || enemy.stats.hp <= 0) {
-                throw new Error(`Enemy ${enemy.id} has invalid HP value`);
-            }
-
-            if (typeof enemy.stats.attack !== 'number' || enemy.stats.attack <= 0) {
-                throw new Error(`Enemy ${enemy.id} has invalid attack value`);
-            }
-            
-            return {
-                id: enemy.id,
-                name: enemy.name,
-                nameJp: enemy.nameJp,
-                description: enemy.description,
-                stats: {
-                    hp: enemy.stats.hp,
-                    attack: enemy.stats.attack
-                }
-            };
-        });
+            throw error;
+        }
     }
 
     private createDefaultEnemies(): Enemy[] {
@@ -284,104 +196,20 @@ export class MasterDataLoader {
             throw new Error('Stages must have a regions array');
         }
 
-        const validatedRegions = stages.regions.map((region: any, regionIndex: number) => {
-            if (!region.id || typeof region.id !== 'string') {
-                throw new Error(`Region at index ${regionIndex} missing valid id`);
-            }
-            
-            if (!region.name || typeof region.name !== 'string') {
-                throw new Error(`Region ${region.id} missing valid name`);
-            }
-
-            if (!region.nameJp || typeof region.nameJp !== 'string') {
-                throw new Error(`Region ${region.id} missing valid nameJp`);
-            }
-            
-            if (!region.description || typeof region.description !== 'string') {
-                throw new Error(`Region ${region.id} missing valid description`);
-            }
-
-            if (!Array.isArray(region.subStages)) {
-                throw new Error(`Region ${region.id} must have subStages array`);
-            }
-
-            const validatedSubStages = region.subStages.map((subStage: any, subIndex: number) => {
-                if (!subStage.id || typeof subStage.id !== 'string') {
-                    throw new Error(`Sub-stage at index ${subIndex} in region ${region.id} missing valid id`);
-                }
-                
-                if (!subStage.name || typeof subStage.name !== 'string') {
-                    throw new Error(`Sub-stage ${subStage.id} missing valid name`);
-                }
-
-                if (!subStage.nameJp || typeof subStage.nameJp !== 'string') {
-                    throw new Error(`Sub-stage ${subStage.id} missing valid nameJp`);
-                }
-
-                if (!Array.isArray(subStage.waves)) {
-                    throw new Error(`Sub-stage ${subStage.id} must have waves array`);
-                }
-
-                const validatedWaves = subStage.waves.map((wave: any, waveIndex: number) => {
-                    if (!wave.id || typeof wave.id !== 'string') {
-                        throw new Error(`Wave at index ${waveIndex} in sub-stage ${subStage.id} missing valid id`);
-                    }
-                    
-                    if (!wave.name || typeof wave.name !== 'string') {
-                        throw new Error(`Wave ${wave.id} missing valid name`);
-                    }
-
-                    if (!wave.nameJp || typeof wave.nameJp !== 'string') {
-                        throw new Error(`Wave ${wave.id} missing valid nameJp`);
-                    }
-
-                    if (!Array.isArray(wave.enemies)) {
-                        throw new Error(`Wave ${wave.id} must have enemies array`);
-                    }
-
-                    const validatedEnemies = wave.enemies.map((enemy: any, enemyIndex: number) => {
-                        if (!enemy.enemyId || typeof enemy.enemyId !== 'string') {
-                            throw new Error(`Enemy at index ${enemyIndex} in wave ${wave.id} missing valid enemyId`);
-                        }
-
-                        if (typeof enemy.count !== 'number' || enemy.count <= 0) {
-                            throw new Error(`Enemy at index ${enemyIndex} in wave ${wave.id} must have valid count > 0`);
-                        }
-
-                        return {
-                            enemyId: enemy.enemyId,
-                            count: enemy.count
-                        };
-                    });
-
-                    return {
-                        id: wave.id,
-                        name: wave.name,
-                        nameJp: wave.nameJp,
-                        enemies: validatedEnemies
-                    };
-                });
-
-                return {
-                    id: subStage.id,
-                    name: subStage.name,
-                    nameJp: subStage.nameJp,
-                    waves: validatedWaves
-                };
-            });
+        try {
+            const validatedRegions = stages.regions.map((region: any, index: number) => 
+                validateRegion(region, index)
+            );
 
             return {
-                id: region.id,
-                name: region.name,
-                nameJp: region.nameJp,
-                description: region.description,
-                subStages: validatedSubStages
+                regions: validatedRegions
             };
-        });
-
-        return {
-            regions: validatedRegions
-        };
+        } catch (error) {
+            if (error instanceof ValidationException) {
+                throw new Error(`Stage validation failed: ${error.message}`);
+            }
+            throw error;
+        }
     }
 
     private createDefaultStages(): StageData {

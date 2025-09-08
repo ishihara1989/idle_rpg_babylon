@@ -154,6 +154,7 @@ export interface Region {
     nameJp: string;
     description: string;
     backgroundImage?: string;
+    difficulty?: number;
     subStages: SubStage[];
 }
 

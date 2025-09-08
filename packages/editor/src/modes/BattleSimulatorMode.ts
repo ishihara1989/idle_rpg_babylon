@@ -1,5 +1,6 @@
 import { Scene } from '@babylonjs/core/scene';
 import { BaseEditorMode } from './EditorMode';
+import { ImageLoader } from '../utils/imageLoader';
 import { 
     BattleEngine, 
     BattleState, 
@@ -60,11 +61,21 @@ export class BattleSimulatorMode extends BaseEditorMode {
         this.loadMasterData();
         this.setupDefaultConfigs();
         
-        // Show the battle display
+        // Show the battle main view and log panel
+        const battleMainView = document.getElementById('battle-main-view');
         const battleDisplay = document.getElementById('battle-display');
+        if (battleMainView) {
+            battleMainView.style.display = 'flex';
+        }
         if (battleDisplay) {
             battleDisplay.style.display = 'flex';
         }
+        
+        // Initialize battle background
+        this.updateBattleBackground();
+        
+        // Initialize empty battle display
+        this.initializeBattleDisplay();
     }
 
     onDeactivate(): void {
@@ -74,8 +85,12 @@ export class BattleSimulatorMode extends BaseEditorMode {
         }
         this.battleState = null;
         
-        // Hide the battle display
+        // Hide the battle displays
+        const battleMainView = document.getElementById('battle-main-view');
         const battleDisplay = document.getElementById('battle-display');
+        if (battleMainView) {
+            battleMainView.style.display = 'none';
+        }
         if (battleDisplay) {
             battleDisplay.style.display = 'none';
         }
@@ -159,6 +174,49 @@ export class BattleSimulatorMode extends BaseEditorMode {
         this.stageProgressionState = 'selecting';
     }
 
+    private getStageBackgroundImage(): string {
+        const region = this.stageData.regions.find(r => r.id === this.selectedRegionId);
+        if (!region) return 'forest.png';
+
+        // Map region IDs to background images
+        const backgroundMap: { [key: string]: string } = {
+            'slime-forest': 'forest.png',
+            'goblin-caves': 'cave.png',
+            'mystic-swamp': 'swamp.png',
+            'desert-ruins': 'desert.png',
+            'mountain-peak': 'mountain.png',
+            'seaside-cliffs': 'seaside.png',
+            'river-valley': 'river.png',
+            'crystal-caverns': 'jewel.png',
+            'cosmic-void': 'cosmic.png'
+        };
+
+        return backgroundMap[region.id] || 'forest.png';
+    }
+
+    private updateBattleBackground(): void {
+        const backgroundElement = document.getElementById('battle-background');
+        if (backgroundElement) {
+            const backgroundImage = this.getStageBackgroundImage();
+            backgroundElement.style.backgroundImage = `url(/shared-data/images/background/${backgroundImage})`;
+        }
+    }
+
+    private initializeBattleDisplay(): void {
+        // Clear displays
+        const alliesContainer = document.getElementById('allies-sprites');
+        const enemiesContainer = document.getElementById('enemies-sprites');
+        const alliesHP = document.getElementById('allies-hp');
+        const enemiesHP = document.getElementById('enemies-hp');
+        const battleLogs = document.getElementById('battle-logs-display');
+
+        if (alliesContainer) alliesContainer.innerHTML = '';
+        if (enemiesContainer) enemiesContainer.innerHTML = '';
+        if (alliesHP) alliesHP.innerHTML = '';
+        if (enemiesHP) enemiesHP.innerHTML = '';
+        if (battleLogs) battleLogs.innerHTML = '<div class="log-entry start">戦闘を開始してください</div>';
+    }
+
     private startBattle(): void {
         if (this.allyConfigs.length === 0) {
             alert('味方を設定してください');
@@ -238,98 +296,97 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private updateBattleDisplay(): void {
-        const battleUnits = document.getElementById('battle-units');
-        const battleLogs = document.getElementById('battle-logs-display');
-        
-        if (battleUnits && this.battleState) {
-            this.renderBattleUnits(battleUnits);
-        }
-        
-        if (battleLogs && this.battleState) {
-            this.renderBattleLogs(battleLogs);
+        if (this.battleState) {
+            this.renderCharacterSprites();
+            this.renderHPOverlays();
+            this.renderBattleLogs();
         }
     }
 
-    private renderBattleUnits(container: HTMLElement): void {
+    private renderCharacterSprites(): void {
         if (!this.battleState) return;
 
-        const getImageUrl = (unit: any) => {
-            if (!unit.imagePath) return null;
-            if (unit.team === 'ally') {
-                return `/shared-data/images/character/${unit.imagePath}`;
-            } else {
-                return `/shared-data/images/mob/${unit.imagePath}`;
-            }
-        };
+        const alliesContainer = document.getElementById('allies-sprites');
+        const enemiesContainer = document.getElementById('enemies-sprites');
 
-        const getHpPercentage = (unit: any) => {
-            return (unit.currentHp / unit.maxHp) * 100;
-        };
+        if (alliesContainer) {
+            alliesContainer.innerHTML = this.battleState.allies.map(unit => {
+                const imageUrl = unit.imagePath ? ImageLoader.getImagePath(unit.imagePath) : null;
+                
+                return `
+                    <div class="character-sprite ${!unit.isAlive ? 'defeated' : ''}">
+                        ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="console.error('Failed to load ally image: ${imageUrl}'); this.innerHTML='👤'">` : '👤'}
+                    </div>
+                `;
+            }).join('');
+        }
 
+        if (enemiesContainer) {
+            enemiesContainer.innerHTML = this.battleState.enemies.map(unit => {
+                const imageUrl = unit.imagePath ? ImageLoader.getEnemyImagePath(unit.imagePath) : null;
+                
+                return `
+                    <div class="character-sprite ${!unit.isAlive ? 'defeated' : ''}">
+                        ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="console.error('Failed to load enemy image: ${imageUrl}'); this.innerHTML='👹'">` : '👹'}
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    private renderHPOverlays(): void {
+        if (!this.battleState) return;
+
+        const alliesHP = document.getElementById('allies-hp');
+        const enemiesHP = document.getElementById('enemies-hp');
+
+        const getHpPercentage = (unit: any) => (unit.currentHp / unit.maxHp) * 100;
         const getHpClass = (percentage: number) => {
             if (percentage <= 25) return 'low';
             if (percentage <= 60) return 'medium';
             return '';
         };
 
-        container.innerHTML = `
-            <div class="unit-section allies">
-                <h5>味方</h5>
-                <div class="unit-list">
-                    ${this.battleState.allies.map(unit => {
-                        const imageUrl = getImageUrl(unit);
-                        const hpPercentage = getHpPercentage(unit);
-                        const hpClass = getHpClass(hpPercentage);
-                        
-                        return `
-                            <div class="unit-item ${!unit.isAlive ? 'defeated' : ''}">
-                                <div class="unit-image">
-                                    ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="this.style.display='none'">` : '👤'}
-                                </div>
-                                <div class="unit-info">
-                                    <div class="unit-name">${unit.nameJp}</div>
-                                    <div class="unit-stats">ATK: ${unit.attack}</div>
-                                    <div class="hp-bar">
-                                        <div class="hp-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
-                                    </div>
-                                    <div class="unit-stats">${unit.currentHp}/${unit.maxHp} HP</div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-            <div class="unit-section enemies">
-                <h5>敵</h5>
-                <div class="unit-list">
-                    ${this.battleState.enemies.map(unit => {
-                        const imageUrl = getImageUrl(unit);
-                        const hpPercentage = getHpPercentage(unit);
-                        const hpClass = getHpClass(hpPercentage);
-                        
-                        return `
-                            <div class="unit-item ${!unit.isAlive ? 'defeated' : ''}">
-                                <div class="unit-image">
-                                    ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="this.style.display='none'">` : '👹'}
-                                </div>
-                                <div class="unit-info">
-                                    <div class="unit-name">${unit.nameJp}</div>
-                                    <div class="unit-stats">ATK: ${unit.attack}</div>
-                                    <div class="hp-bar">
-                                        <div class="hp-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
-                                    </div>
-                                    <div class="unit-stats">${unit.currentHp}/${unit.maxHp} HP</div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
+        if (alliesHP) {
+            alliesHP.innerHTML = this.battleState.allies.map(unit => {
+                const hpPercentage = getHpPercentage(unit);
+                const hpClass = getHpClass(hpPercentage);
+                
+                return `
+                    <div class="character-hp ally">
+                        <div class="character-name">${unit.nameJp}</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
+                        </div>
+                        <div class="hp-text">${unit.currentHp}/${unit.maxHp}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        if (enemiesHP) {
+            enemiesHP.innerHTML = this.battleState.enemies.map(unit => {
+                const hpPercentage = getHpPercentage(unit);
+                const hpClass = getHpClass(hpPercentage);
+                
+                return `
+                    <div class="character-hp enemy">
+                        <div class="character-name">${unit.nameJp}</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
+                        </div>
+                        <div class="hp-text">${unit.currentHp}/${unit.maxHp}</div>
+                    </div>
+                `;
+            }).join('');
+        }
     }
 
-    private renderBattleLogs(container: HTMLElement): void {
+    private renderBattleLogs(): void {
         if (!this.battleState) return;
+
+        const container = document.getElementById('battle-logs-display');
+        if (!container) return;
 
         const recentLogs = this.battleState.logs.slice(-30);
         container.innerHTML = recentLogs.map(log => `
@@ -667,6 +724,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 this.selectedSubStageId = region.subStages[0].id;
             }
             this.resetStageProgression();
+            this.updateBattleBackground();
             this.renderSidebar(sidebar);
         });
 

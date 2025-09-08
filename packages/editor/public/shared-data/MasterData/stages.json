@@ -6,6 +6,7 @@
         "name": "Slime Forest",
         "nameJp": "スライムの森",
         "description": "A peaceful forest inhabited by friendly slimes.",
+        "difficulty": 1,
         "subStages": [
           {
             "id": "slime-forest-1",
