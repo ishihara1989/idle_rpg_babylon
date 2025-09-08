@@ -258,22 +258,7 @@ export class BattleSimulatorMode extends BaseEditorMode {
 
     private getStageBackgroundImage(): string {
         const region = this.stageData.regions.find(r => r.id === this.selectedRegionId);
-        if (!region) return 'forest.png';
-
-        // Map region IDs to background images
-        const backgroundMap: { [key: string]: string } = {
-            'slime-forest': 'forest.png',
-            'goblin-caves': 'cave.png',
-            'mystic-swamp': 'swamp.png',
-            'desert-ruins': 'desert.png',
-            'mountain-peak': 'mountain.png',
-            'seaside-cliffs': 'seaside.png',
-            'river-valley': 'river.png',
-            'crystal-caverns': 'jewel.png',
-            'cosmic-void': 'cosmic.png'
-        };
-
-        return backgroundMap[region.id] || 'forest.png';
+        return region?.backgroundImage || 'forest.png';
     }
 
 
