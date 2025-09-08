@@ -1,4 +1,4 @@
-import { Scene, Mesh, CreatePlane, StandardMaterial, Texture, Vector3, Color3 } from '@babylonjs/core';
+import { Scene, Mesh, CreatePlane, StandardMaterial, Texture, Vector3, Color3, LinesMesh, MeshBuilder } from '@babylonjs/core';
 import { BattleUnit } from '../../../types/common';
 
 export interface BattleSpriteConfig {
@@ -6,6 +6,9 @@ export interface BattleSpriteConfig {
     position?: Vector3;
     imagePath?: string;
     team: 'ally' | 'enemy';
+    showBorder?: boolean;
+    borderColor?: Color3;
+    fixedSize?: boolean; // Force fixed size instead of texture-based sizing
 }
 
 export class BattleSprite {
@@ -15,25 +18,32 @@ export class BattleSprite {
     private battleUnit: BattleUnit;
     private config: BattleSpriteConfig;
     private originalPosition!: Vector3;
-    private aspectRatioAdjusted = false;
+    private originalScaling!: Vector3;
+    private borderMesh: LinesMesh | null = null;
+    private baseSize!: number;
+    private textureAspectRatio: number = 1.0;
 
     constructor(scene: Scene, battleUnit: BattleUnit, config: BattleSpriteConfig) {
         this.scene = scene;
         this.battleUnit = battleUnit;
-        this.config = config;
+        this.config = {
+            size: 1.5, // Fixed size for all sprites within base mesh
+            fixedSize: true,
+            ...config
+        };
 
-        this.createSprite();
-        this.loadTexture();
-
-        this.originalPosition = this.mesh.position.clone();
+        // Create sprite with fixed dimensions
+        this.createSpriteWithFixedSize();
     }
 
-    private createSprite(): void {
-        // Create a unit plane mesh for the character sprite (will be resized when texture loads)
-        const targetSize = this.config.size || 2;
+    private createSpriteWithFixedSize(): void {
+        // Fixed dimensions for all sprites
+        this.baseSize = this.config.size || 1.5;
+        
+        // Create plane mesh with fixed dimensions
         this.mesh = CreatePlane(
             `battleSprite_${this.battleUnit.id}`,
-            { width: targetSize, height: targetSize },
+            { width: this.baseSize, height: this.baseSize },
             this.scene
         );
 
@@ -47,140 +57,108 @@ export class BattleSprite {
         this.material.diffuseColor = Color3.White();
         this.material.specularColor = Color3.Black(); // Remove specular highlights
         this.material.backFaceCulling = false; // Show both sides
-
         this.mesh.material = this.material;
 
-        // Set default name tag
+        // Set metadata
         this.mesh.metadata = {
             battleUnitId: this.battleUnit.id,
             battleUnitName: this.battleUnit.nameJp,
             team: this.config.team
         };
+
+        // Load texture asynchronously
+        this.loadTexture();
+
+        // Set original position and scaling
+        this.originalPosition = this.mesh.position.clone();
+        this.originalScaling = new Vector3(1, 1, 1);
+
+        // Create border if requested
+        if (this.config.showBorder !== false) {
+            this.createBorderForSize(this.baseSize, this.baseSize);
+        }
     }
 
-    private async loadTexture(): Promise<void> {
-        if (this.battleUnit.imagePath) {
-            try {
-                // Determine the correct path based on team
-                let texturePath: string;
-                if (this.config.team === 'ally') {
-                    texturePath = `/shared-data/images/character/${this.battleUnit.imagePath}`;
-                } else {
-                    texturePath = `/shared-data/images/mob/${this.battleUnit.imagePath}`;
-                }
+    private loadTexture(): void {
+        if (!this.battleUnit.imagePath) {
+            // Use fallback color if no texture
+            const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
+            this.material.diffuseColor = fallbackColor;
+            this.material.emissiveColor = fallbackColor.scale(0.3);
+            return;
+        }
 
-                const texture = new Texture(texturePath, this.scene);
-                texture.hasAlpha = true;
+        try {
+            // Determine the correct path based on team
+            let texturePath: string;
+            if (this.config.team === 'ally') {
+                texturePath = `/shared-data/images/character/${this.battleUnit.imagePath}`;
+            } else {
+                texturePath = `/shared-data/images/mob/${this.battleUnit.imagePath}`;
+            }
 
-                // Handle texture load events
-                texture.onLoadObservable.add(() => {
-                    this.material.diffuseTexture = texture;
-                    this.material.emissiveTexture = texture;
-                    this.material.emissiveColor = new Color3(0.3, 0.3, 0.3); // Slight glow
-                    this.material.opacityTexture = texture; // Respect alpha channel
+            const texture = new Texture(texturePath, this.scene);
+            texture.hasAlpha = true;
 
-                    // Apply correct aspect ratio
-                    this.adjustSpriteAspectRatio(texture);
-                });
-
-                // Handle texture loading errors with timeout fallback
-                setTimeout(() => {
-                    if (!this.material.diffuseTexture) {
-                        console.warn(`[BattleSprite] Failed to load texture for ${this.battleUnit.nameJp}: ${texturePath}`);
-                        this.createFallbackTexture();
-                        
-                        // Still apply default scaling for fallback
-                        if (!this.aspectRatioAdjusted) {
-                            this.mesh.scaling = new Vector3(1, 1, 1);
-                            this.aspectRatioAdjusted = true;
-                        }
-                    }
-                }, 3000);
-
-            } catch (error) {
-                console.error(`[BattleSprite] Error loading texture for ${this.battleUnit.nameJp}:`, error);
-                this.createFallbackTexture();
+            texture.onLoadObservable.add(() => {
+                this.material.diffuseTexture = texture;
+                this.material.emissiveTexture = texture;
+                this.material.emissiveColor = new Color3(0.3, 0.3, 0.3);
+                this.material.opacityTexture = texture;
                 
-                // Apply default scaling for fallback
-                if (!this.aspectRatioAdjusted) {
-                    this.mesh.scaling = new Vector3(1, 1, 1);
-                    this.aspectRatioAdjusted = true;
+                // Calculate and store texture aspect ratio
+                if (texture.getBaseSize) {
+                    const baseSize = texture.getBaseSize();
+                    this.textureAspectRatio = baseSize.width / baseSize.height;
+                    this.updateSpriteAspectRatio();
                 }
-            }
-        } else {
-            this.createFallbackTexture();
-        }
-    }
+            });
 
-    private createFallbackTexture(): void {
-        // Create a simple colored plane as fallback
-        const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
-        this.material.diffuseColor = fallbackColor;
-        this.material.emissiveColor = fallbackColor.scale(0.3);
-        
-        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Using fallback color (${this.config.team})`);
-        
-        // Apply default scaling for fallback if not already done
-        if (!this.aspectRatioAdjusted) {
-            this.mesh.scaling = new Vector3(1, 1, 1);
-            this.aspectRatioAdjusted = true;
-        }
-    }
-
-    private adjustSpriteAspectRatio(texture: Texture): void {
-        if (this.aspectRatioAdjusted) return;
-
-        const targetSize = this.config.size || 2;
-
-        try {
-            const size = texture.getSize();
-            if (size.width > 0 && size.height > 0) {
-                this.applySpriteScaling(size.width, size.height, targetSize);
-                this.aspectRatioAdjusted = true;
-                return;
-            }
+            // Fallback if texture fails to load
+            setTimeout(() => {
+                if (!this.material.diffuseTexture) {
+                    console.warn(`[BattleSprite] Failed to load texture: ${texturePath}`);
+                    const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
+                    this.material.diffuseColor = fallbackColor;
+                    this.material.emissiveColor = fallbackColor.scale(0.3);
+                }
+            }, 3000);
         } catch (error) {
-            console.log(`[BattleSprite] ${this.battleUnit.nameJp}: getSize() failed, trying internal texture`);
+            console.error(`[BattleSprite] Error loading texture for ${this.battleUnit.nameJp}:`, error);
+            const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
+            this.material.diffuseColor = fallbackColor;
+            this.material.emissiveColor = fallbackColor.scale(0.3);
         }
-
-        // Fallback to internal texture
-        try {
-            const internalTexture = texture.getInternalTexture();
-            if (internalTexture && internalTexture.width > 0 && internalTexture.height > 0) {
-                this.applySpriteScaling(internalTexture.width, internalTexture.height, targetSize);
-                this.aspectRatioAdjusted = true;
-                return;
-            }
-        } catch (error) {
-            console.warn(`[BattleSprite] ${this.battleUnit.nameJp}: Could not get internal texture dimensions`);
-        }
-
-        // Final fallback - keep current size
-        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Using fallback square scaling ${targetSize}x${targetSize}`);
-        this.mesh.scaling = new Vector3(1, 1, 1); // Keep the mesh at its created size
-        this.aspectRatioAdjusted = true;
     }
 
-    private applySpriteScaling(textureWidth: number, textureHeight: number, _targetSize: number): void {
-        // Calculate aspect ratio
-        const aspectRatio = textureWidth / textureHeight;
-        
-        // Calculate mesh scaling to maintain aspect ratio within the target size
-        let scaleX, scaleY;
-        
-        if (aspectRatio > 1) {
-            // Landscape image - fit to width
-            scaleX = 1; // Use full width of the mesh (targetSize)
-            scaleY = 1 / aspectRatio; // Scale height down to maintain aspect ratio
-        } else {
-            // Portrait or square image - fit to height
-            scaleX = aspectRatio; // Scale width down to maintain aspect ratio
-            scaleY = 1; // Use full height of the mesh (targetSize)
+    private createBorderForSize(width: number, height: number): void {
+        // Create border using exact sprite dimensions
+        const borderPoints = [
+            new Vector3(-width/2, -height/2, -0.001),
+            new Vector3(width/2, -height/2, -0.001),
+            new Vector3(width/2, height/2, -0.001),
+            new Vector3(-width/2, height/2, -0.001),
+            new Vector3(-width/2, -height/2, -0.001) // Close the rectangle
+        ];
+
+        this.borderMesh = MeshBuilder.CreateLines(
+            `battleSpriteBorder_${this.battleUnit.id}`,
+            { points: borderPoints },
+            this.scene
+        );
+
+        // Position the border at the same location as the sprite
+        if (this.config.position) {
+            this.borderMesh.position = this.config.position.clone();
         }
-        
-        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Texture ${textureWidth}x${textureHeight} (AR: ${aspectRatio.toFixed(2)}) -> Scale ${scaleX.toFixed(2)}x${scaleY.toFixed(2)}`);
-        
-        this.mesh.scaling = new Vector3(scaleX, scaleY, 1);
+
+        // Set border color based on team or config
+        const borderColor = this.config.borderColor || 
+            (this.config.team === 'ally' ? Color3.Blue() : Color3.Red());
+        this.borderMesh.color = borderColor;
+
+        // Make border slightly transparent
+        this.borderMesh.alpha = 0.8;
     }
 
     public updateBattleUnit(battleUnit: BattleUnit): void {
@@ -198,11 +176,12 @@ export class BattleSprite {
     }
 
     private setDefeatedState(): void {
-        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Setting defeated state`);
+        // Make sure material exists before modifying it
+        if (!this.material) return;
         
         // Make sprite semi-transparent and grayscale when defeated
         this.material.alpha = 0.5;
-        
+
         // Apply grayscale effect by removing color channels
         if (this.material.diffuseTexture) {
             // Reduce emissive to make it darker and more grayscale
@@ -216,17 +195,19 @@ export class BattleSprite {
         }
 
         // Tilt the sprite to indicate defeat and scale down while preserving aspect ratio
-        this.mesh.rotation.z = -0.3;
-        const currentScale = this.mesh.scaling.clone();
-        this.mesh.scaling = currentScale.scale(0.8);
+        if (this.mesh && this.originalScaling) {
+            this.mesh.rotation.z = -0.3;
+            this.mesh.scaling = this.originalScaling.clone().scale(0.8);
+        }
     }
 
     private setAliveState(): void {
-        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Setting alive state`);
+        // Make sure material exists before modifying it
+        if (!this.material) return;
         
         // Restore normal appearance
         this.material.alpha = 1.0;
-        
+
         if (this.material.diffuseTexture) {
             this.material.emissiveColor = new Color3(0.3, 0.3, 0.3);
             this.material.diffuseColor = Color3.White();
@@ -237,22 +218,21 @@ export class BattleSprite {
             this.material.emissiveColor = fallbackColor.scale(0.3);
         }
 
-        // Reset rotation
-        this.mesh.rotation.z = 0;
-        
-        // Keep current scaling (aspect ratio is maintained during texture load)
-        // Don't reset scaling as it preserves the correct aspect ratio
+        // Reset rotation and scaling
+        if (this.mesh && this.originalScaling) {
+            this.mesh.rotation.z = 0;
+            this.mesh.scaling = this.originalScaling.clone();
+        }
     }
 
     private updateHPEffects(): void {
-        if (!this.battleUnit.isAlive) return;
+        if (!this.battleUnit.isAlive || !this.material) return;
 
         const hpPercentage = this.battleUnit.currentHp / this.battleUnit.maxHp;
 
         if (hpPercentage <= 0.25) {
-            // Low HP - red tint and slight shake
+            // Low HP - red tint only (no shake animation)
             this.material.emissiveColor = new Color3(0.5, 0.1, 0.1);
-            this.addShakeEffect();
         } else if (hpPercentage <= 0.5) {
             // Medium HP - yellow tint
             this.material.emissiveColor = new Color3(0.4, 0.4, 0.1);
@@ -262,19 +242,6 @@ export class BattleSprite {
         }
     }
 
-    private addShakeEffect(): void {
-        // Subtle shake effect for low HP
-        const shakeIntensity = 0.02;
-        const originalPos = this.originalPosition.clone();
-
-        const shakeOffset = new Vector3(
-            (Math.random() - 0.5) * shakeIntensity,
-            (Math.random() - 0.5) * shakeIntensity,
-            0
-        );
-
-        this.mesh.position = originalPos.add(shakeOffset);
-    }
 
     public getPosition(): Vector3 {
         return this.mesh.position.clone();
@@ -283,6 +250,11 @@ export class BattleSprite {
     public setPosition(position: Vector3): void {
         this.mesh.position = position.clone();
         this.originalPosition = position.clone();
+
+        // Update border position
+        if (this.borderMesh) {
+            this.borderMesh.position = position.clone();
+        }
     }
 
     public getMesh(): Mesh {
@@ -299,19 +271,54 @@ export class BattleSprite {
 
     public setVisible(visible: boolean): void {
         this.mesh.setEnabled(visible);
+
+        // Update border visibility
+        if (this.borderMesh) {
+            this.borderMesh.setEnabled(visible);
+        }
     }
 
-    public playIdleAnimation(): void {
-        // Simple breathing/floating animation
-        const breathingAmount = 0.05;
-        const time = Date.now() * 0.001;
-
-        const offset = Math.sin(time * 2) * breathingAmount;
-        this.mesh.position.y = this.originalPosition.y + offset;
-    }
 
     public resetPosition(): void {
+        // Safety check - ensure mesh and original values are initialized
+        if (!this.mesh || !this.originalPosition || !this.originalScaling) {
+            return;
+        }
+
         this.mesh.position = this.originalPosition.clone();
+
+        // Reset border position
+        if (this.borderMesh) {
+            this.borderMesh.position = this.originalPosition.clone();
+        }
+    }
+
+    
+
+    private updateSpriteAspectRatio(): void {
+        if (!this.mesh || !this.originalScaling) return;
+        
+        // Maintain texture aspect ratio by adjusting mesh scaling
+        if (this.textureAspectRatio !== 1.0) {
+            if (this.textureAspectRatio > 1.0) {
+                // Wide texture: adjust width
+                this.mesh.scaling = new Vector3(
+                    this.originalScaling.x * this.textureAspectRatio,
+                    this.originalScaling.y,
+                    this.originalScaling.z
+                );
+            } else {
+                // Tall texture: adjust height
+                this.mesh.scaling = new Vector3(
+                    this.originalScaling.x,
+                    this.originalScaling.y / this.textureAspectRatio,
+                    this.originalScaling.z
+                );
+            }
+        } else {
+            // Square texture or no texture: use original scaling
+            this.mesh.scaling = this.originalScaling.clone();
+        }
     }
 
     public dispose(): void {
@@ -323,5 +330,11 @@ export class BattleSprite {
         }
         this.material.dispose();
         this.mesh.dispose();
+
+        // Dispose border mesh
+        if (this.borderMesh) {
+            this.borderMesh.dispose();
+            this.borderMesh = null;
+        }
     }
 }

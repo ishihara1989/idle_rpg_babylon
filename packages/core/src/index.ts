@@ -17,4 +17,4 @@ export * from './types';
 export * from './data';
 
 // Battle system exports
-export * from './battle/BattleEngine';
+export * from './battle';

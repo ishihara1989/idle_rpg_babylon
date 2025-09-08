@@ -59,7 +59,7 @@ export class BattleHUD {
         this.alliesPanel = new StackPanel();
         this.alliesPanel.name = 'AlliesPanel';
         this.alliesPanel.isVertical = true;
-        this.alliesPanel.width = '250px';
+        this.alliesPanel.width = '400px';
         this.alliesPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.alliesPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         this.alliesPanel.top = '20px';
@@ -73,7 +73,7 @@ export class BattleHUD {
         this.enemiesPanel = new StackPanel();
         this.enemiesPanel.name = 'EnemiesPanel';
         this.enemiesPanel.isVertical = true;
-        this.enemiesPanel.width = '250px';
+        this.enemiesPanel.width = '400px';
         this.enemiesPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         this.enemiesPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         this.enemiesPanel.top = '20px';
@@ -87,8 +87,8 @@ export class BattleHUD {
         this.logPanel = new StackPanel();
         this.logPanel.name = 'LogPanel';
         this.logPanel.isVertical = true;
-        this.logPanel.width = '300px';
-        this.logPanel.height = '200px';
+        this.logPanel.width = '480px';  // Wider to fit within right portion of 1536px
+        this.logPanel.height = '220px'; // Height to fit within bottom portion of 1024px
         this.logPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         this.logPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
         this.logPanel.top = '-20px';
@@ -98,8 +98,8 @@ export class BattleHUD {
         // Create background for log panel
         const logBackground = new Rectangle();
         logBackground.name = 'LogBackground';
-        logBackground.width = '300px';
-        logBackground.height = '200px';
+        logBackground.width = '480px';
+        logBackground.height = '220px';
         logBackground.color = 'white';
         logBackground.background = 'rgba(0, 0, 0, 0.7)';
         logBackground.cornerRadius = 10;
@@ -139,11 +139,11 @@ export class BattleHUD {
     }
 
     private createHPBar(battleUnit: BattleUnit, isEnemy: boolean = false): { container: Rectangle; bar: Rectangle; text: TextBlock } {
-        // Main container
+        // Main container - sized for 1536x1024 coordinate system
         const container = new Rectangle();
         container.name = `HPContainer_${battleUnit.id}`;
-        container.width = '240px';
-        container.height = '60px';
+        container.width = '380px';  // Wider to fit better in base mesh
+        container.height = '70px';  // Taller for better visibility
         container.color = 'white';
         container.background = 'rgba(0, 0, 0, 0.8)';
         container.cornerRadius = 8;
@@ -154,34 +154,34 @@ export class BattleHUD {
         nameText.name = `Name_${battleUnit.id}`;
         nameText.text = battleUnit.nameJp;
         nameText.color = 'white';
-        nameText.fontSize = 14;
-        nameText.height = '20px';
-        nameText.top = '-15px';
+        nameText.fontSize = 16; // Larger font for better visibility
+        nameText.height = '22px';
+        nameText.top = '-18px';
         nameText.textHorizontalAlignment = isEnemy ? Control.HORIZONTAL_ALIGNMENT_RIGHT : Control.HORIZONTAL_ALIGNMENT_LEFT;
-        nameText.paddingLeft = nameText.paddingRight = '10px';
+        nameText.paddingLeft = nameText.paddingRight = '12px';
         container.addControl(nameText);
 
         // HP bar background
         const barBackground = new Rectangle();
         barBackground.name = `HPBarBG_${battleUnit.id}`;
-        barBackground.width = '220px';
-        barBackground.height = '12px';
+        barBackground.width = '360px'; // Wider HP bar
+        barBackground.height = '14px'; // Taller HP bar
         barBackground.top = '5px';
         barBackground.color = 'white';
         barBackground.background = '#333333';
-        barBackground.cornerRadius = 6;
+        barBackground.cornerRadius = 7;
         barBackground.thickness = 0;
         container.addControl(barBackground);
 
         // HP bar fill
         const bar = new Rectangle();
         bar.name = `HPBar_${battleUnit.id}`;
-        bar.width = '220px';
-        bar.height = '12px';
+        bar.width = '360px';
+        bar.height = '14px';
         bar.top = '5px';
         bar.color = 'transparent';
         bar.background = this.getHPBarColor(battleUnit.currentHp, battleUnit.maxHp);
-        bar.cornerRadius = 6;
+        bar.cornerRadius = 7;
         bar.thickness = 0;
         bar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         container.addControl(bar);
@@ -191,9 +191,9 @@ export class BattleHUD {
         text.name = `HPText_${battleUnit.id}`;
         text.text = `${battleUnit.currentHp}/${battleUnit.maxHp}`;
         text.color = 'white';
-        text.fontSize = 12;
-        text.height = '15px';
-        text.top = '20px';
+        text.fontSize = 14; // Larger font
+        text.height = '16px';
+        text.top = '22px';
         text.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         container.addControl(text);
 
@@ -218,8 +218,8 @@ export class BattleHUD {
 
         const percentage = Math.max(0, currentHp / maxHp);
         
-        // Update bar width and color
-        hpBarData.bar.width = `${220 * percentage}px`;
+        // Update bar width and color - using new wider bars
+        hpBarData.bar.width = `${360 * percentage}px`;
         hpBarData.bar.background = this.getHPBarColor(currentHp, maxHp);
         
         // Update text
@@ -322,18 +322,18 @@ export class BattleHUD {
             child.dispose();
         });
 
-        // Add recent log entries
-        const recentLogs = this.logs.slice(-10); // Show last 10 entries
+        // Add recent log entries - more entries for larger log panel
+        const recentLogs = this.logs.slice(-12); // Show last 12 entries in larger panel
         recentLogs.forEach(log => {
             const logEntry = new TextBlock();
             logEntry.name = `LogEntry_${log.timestamp}`;
             logEntry.text = log.message;
             logEntry.color = this.getLogColor(log.type);
-            logEntry.fontSize = 11;
-            logEntry.height = '16px';
+            logEntry.fontSize = 12; // Larger font for better readability
+            logEntry.height = '18px'; // More height for larger font
             logEntry.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
             logEntry.textWrapping = true;
-            logEntry.paddingLeft = logEntry.paddingRight = '5px';
+            logEntry.paddingLeft = logEntry.paddingRight = '8px'; // More padding
             
             this.logPanel?.addControl(logEntry);
         });

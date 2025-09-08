@@ -18,6 +18,12 @@ export class BattleAnimations {
         const duration = config.duration || 800;
         const animationGroup = new AnimationGroup('attack', this.scene);
         
+        // Safety check for mesh validity
+        if (!attacker || !target || !attacker.position || !target.position) {
+            console.warn('[BattleAnimations] Invalid mesh provided for attack animation');
+            return animationGroup; // Return empty animation group
+        }
+        
         // Store original position
         const originalPosition = attacker.position.clone();
         const targetPosition = target.position.clone();
@@ -61,6 +67,12 @@ export class BattleAnimations {
         const duration = config.duration || 400;
         const animationGroup = new AnimationGroup('damage', this.scene);
 
+        // Safety check for mesh validity
+        if (!target || !target.position) {
+            console.warn('[BattleAnimations] Invalid mesh provided for damage animation');
+            return animationGroup; // Return empty animation group
+        }
+
         // Shake animation
         const originalPosition = target.position.clone();
         const shakeIntensity = 0.1;
@@ -103,6 +115,12 @@ export class BattleAnimations {
     createDefeatAnimation(target: Mesh, config: BattleAnimationConfig = {}): AnimationGroup {
         const duration = config.duration || 1200;
         const animationGroup = new AnimationGroup('defeat', this.scene);
+
+        // Safety check for mesh validity
+        if (!target) {
+            console.warn('[BattleAnimations] Invalid mesh provided for defeat animation');
+            return animationGroup; // Return empty animation group
+        }
 
         // Fade out animation - only if material exists
         if (target.material) {
