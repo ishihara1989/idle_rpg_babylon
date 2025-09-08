@@ -158,9 +158,6 @@ export class BattleAnimations {
     }
 
     createDamageNumberAnimation(position: Vector3, _damage: number): void {
-        // Simple effect - for now just log the damage
-        console.log(`Damage ${_damage} at position ${position.toString()}`);
-        
         // TODO: Implement actual damage number display using GUI or particles
         // This would require GUI text blocks or particle systems with numbers
     }

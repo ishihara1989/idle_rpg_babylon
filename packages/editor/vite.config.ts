@@ -2,6 +2,9 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import fs from 'fs/promises';
 import path from 'path';
+import { fileURLToPath, URL } from 'node:url';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
   server: {
@@ -124,7 +127,8 @@ export default defineConfig({
     }
   ],
   build: {
-    outDir: 'dist'
+    outDir: 'dist',
+    chunkSizeWarningLimit: 6000
   },
   publicDir: 'public',
   resolve: {

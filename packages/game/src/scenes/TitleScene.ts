@@ -1,4 +1,4 @@
-import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Color4, Texture, MeshBuilder as MeshBuilderCore } from '@babylonjs/core';
+import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Color4 } from '@babylonjs/core';
 import { TextBlock, Image } from '@babylonjs/gui';
 import { BaseScene, Engine, UIManager, createButton } from '@idle-rpg/core';
 import { SaveGameManager } from '../managers/SaveGameManager';
