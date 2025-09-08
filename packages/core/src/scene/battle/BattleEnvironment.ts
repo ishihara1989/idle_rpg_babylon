@@ -26,6 +26,7 @@ export class BattleEnvironment {
     private baseMesh: Mesh | null = null;
     private backgroundPlane: Mesh | null = null;
     private backgroundMaterial: StandardMaterial | null = null;
+    private hudOverlayMesh: Mesh | null = null;
 
     // Lighting
     private hemisphericLight: HemisphericLight | null = null;
@@ -46,6 +47,7 @@ export class BattleEnvironment {
         this.setupLighting();
         this.setupBaseMesh();
         this.setupBackground();
+        this.setupHUDOverlay();
         
         console.log('BattleEnvironment initialized');
     }
@@ -134,6 +136,26 @@ export class BattleEnvironment {
         console.log(`[BattleEnvironment] Using fallback background color`);
     }
 
+    private setupHUDOverlay(): void {
+        // Create transparent overlay mesh for HUD elements (in front of everything else)
+        this.hudOverlayMesh = PlaneBuilder.CreatePlane(
+            'hudOverlay',
+            { width: this.config.planeWidth, height: this.config.planeHeight },
+            this.scene
+        );
+        this.hudOverlayMesh.position = new Vector3(0, 0, -0.5); // In front of sprites and background
+        
+        // Create a transparent material for the overlay mesh
+        const overlayMaterial = new StandardMaterial('hudOverlayMaterial', this.scene);
+        overlayMaterial.diffuseColor = new Color3(0, 0, 0); // Black but will be transparent
+        overlayMaterial.specularColor = Color3.Black();
+        overlayMaterial.backFaceCulling = false;
+        overlayMaterial.alpha = 0; // Completely transparent
+        this.hudOverlayMesh.material = overlayMaterial;
+        
+        console.log('HUD overlay mesh created');
+    }
+
     public setBackgroundForRegion(region: Region): void {
         const backgroundMap: { [key: string]: string } = {
             'slime-forest': 'forest.png',
@@ -157,6 +179,10 @@ export class BattleEnvironment {
 
     public getBackgroundPlane(): Mesh | null {
         return this.backgroundPlane;
+    }
+
+    public getHUDOverlayMesh(): Mesh | null {
+        return this.hudOverlayMesh;
     }
 
     public updateLightIntensity(intensity: number): void {
@@ -192,6 +218,10 @@ export class BattleEnvironment {
         }
 
         // Dispose meshes
+        if (this.hudOverlayMesh) {
+            this.hudOverlayMesh.dispose();
+            this.hudOverlayMesh = null;
+        }
         if (this.backgroundPlane) {
             this.backgroundPlane.dispose();
             this.backgroundPlane = null;

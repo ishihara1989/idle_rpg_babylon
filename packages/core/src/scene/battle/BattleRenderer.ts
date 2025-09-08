@@ -27,7 +27,7 @@ export class BattleRenderer {
     constructor(scene: Scene, config: BattleRendererConfig = {}) {
         this.scene = scene;
         this.config = {
-            spriteSize: 2.0,
+            spriteSize: 1.5,  // Smaller sprites to fit better
             planeWidth: 15.36,
             planeHeight: 10.24,
             ...config
@@ -43,12 +43,12 @@ export class BattleRenderer {
 
     private setupPositions(): void {
         // Setup ally positions (left side of 1536x1024 base mesh)
-        // Convert pixel coordinates to world coordinates (assuming 1 unit = 100 pixels)
+        // Moved down to accommodate log panel at top
         const leftColumn = -6; // Around 200px from left edge
         const rightColumn = -4; // Around 400px from left edge
-        const topRow = 2; // Around 200px from top
-        const middleRow = 0; // Center
-        const bottomRow = -2; // Around 200px from bottom
+        const topRow = -0.5; // Moved down from center
+        const middleRow = -2; // Moved down significantly
+        const bottomRow = -3.5; // Moved down further
         
         this.allyPositions = [
             new Vector3(leftColumn, middleRow, 0),

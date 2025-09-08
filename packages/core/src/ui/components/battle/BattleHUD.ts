@@ -6,6 +6,7 @@ import {
     Control, 
     Button
 } from '@babylonjs/gui';
+import { Mesh } from '@babylonjs/core';
 import { BattleUnit, BattleLog } from '../../../types/common';
 
 export interface BattleHUDConfig {
@@ -20,6 +21,7 @@ export class BattleHUD {
     private allies: BattleUnit[] = [];
     private enemies: BattleUnit[] = [];
     private logs: BattleLog[] = [];
+    private targetMesh: Mesh | null = null;
 
     // UI Components
     private alliesPanel: StackPanel | null = null;
@@ -30,8 +32,8 @@ export class BattleHUD {
     // HP Bar components cache
     private hpBars: Map<string, { container: Rectangle; bar: Rectangle; text: TextBlock }> = new Map();
 
-    constructor(advancedTexture: AdvancedDynamicTexture, config: BattleHUDConfig = {}) {
-        this.advancedTexture = advancedTexture;
+    constructor(mesh: Mesh, config: BattleHUDConfig = {}) {
+        this.targetMesh = mesh;
         this.config = {
             showActionButtons: config.showActionButtons ?? false,
             showBattleLog: config.showBattleLog ?? true,
@@ -39,7 +41,37 @@ export class BattleHUD {
             ...config
         };
 
+        // Create AdvancedDynamicTexture for the mesh with high resolution
+        this.advancedTexture = AdvancedDynamicTexture.CreateForMesh(
+            mesh, 
+            1536, // Width matching base mesh coordinate system
+            1024  // Height matching base mesh coordinate system
+        );
+
         this.createHUD();
+        this.addDebugElement();
+    }
+
+    private addDebugElement(): void {
+        // Add a visible test element to verify HUD is working
+        const debugRect = new Rectangle();
+        debugRect.name = 'DebugRect';
+        debugRect.width = '200px';
+        debugRect.height = '50px';
+        debugRect.color = 'red';
+        debugRect.background = 'yellow';
+        debugRect.thickness = 3;
+        debugRect.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        debugRect.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+        
+        const debugText = new TextBlock();
+        debugText.text = 'HUD TEST';
+        debugText.color = 'black';
+        debugText.fontSize = 20;
+        debugRect.addControl(debugText);
+        
+        this.advancedTexture.addControl(debugRect);
+        console.log('[BattleHUD] Debug element added');
     }
 
     private createHUD(): void {
@@ -62,7 +94,7 @@ export class BattleHUD {
         this.alliesPanel.width = '400px';
         this.alliesPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.alliesPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        this.alliesPanel.top = '20px';
+        this.alliesPanel.top = '120px';  // Move down to leave space above
         this.alliesPanel.left = '20px';
         this.alliesPanel.spacing = 5;
 
@@ -76,7 +108,7 @@ export class BattleHUD {
         this.enemiesPanel.width = '400px';
         this.enemiesPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         this.enemiesPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        this.enemiesPanel.top = '20px';
+        this.enemiesPanel.top = '120px';  // Move down to leave space above
         this.enemiesPanel.left = '-20px';
         this.enemiesPanel.spacing = 5;
 
@@ -87,27 +119,27 @@ export class BattleHUD {
         this.logPanel = new StackPanel();
         this.logPanel.name = 'LogPanel';
         this.logPanel.isVertical = true;
-        this.logPanel.width = '480px';  // Wider to fit within right portion of 1536px
-        this.logPanel.height = '220px'; // Height to fit within bottom portion of 1024px
-        this.logPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-        this.logPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-        this.logPanel.top = '-20px';
-        this.logPanel.left = '-20px';
+        this.logPanel.width = '600px';  // Wider to fit center of mesh
+        this.logPanel.height = '180px'; // Smaller height to fit in top area
+        this.logPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        this.logPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        this.logPanel.top = '20px';  // Move to top of mesh
+        this.logPanel.left = '0px';
         this.logPanel.spacing = 2;
 
         // Create background for log panel
         const logBackground = new Rectangle();
         logBackground.name = 'LogBackground';
-        logBackground.width = '480px';
-        logBackground.height = '220px';
+        logBackground.width = '600px';
+        logBackground.height = '180px';
         logBackground.color = 'white';
-        logBackground.background = 'rgba(0, 0, 0, 0.7)';
+        logBackground.background = 'rgba(0, 0, 0, 0.9)';
         logBackground.cornerRadius = 10;
-        logBackground.thickness = 1;
-        logBackground.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-        logBackground.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-        logBackground.top = '-20px';
-        logBackground.left = '-20px';
+        logBackground.thickness = 2;
+        logBackground.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        logBackground.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        logBackground.top = '20px';
+        logBackground.left = '0px';
 
         this.advancedTexture.addControl(logBackground);
         this.advancedTexture.addControl(this.logPanel);
@@ -145,9 +177,9 @@ export class BattleHUD {
         container.width = '380px';  // Wider to fit better in base mesh
         container.height = '70px';  // Taller for better visibility
         container.color = 'white';
-        container.background = 'rgba(0, 0, 0, 0.8)';
+        container.background = 'rgba(0, 0, 0, 0.9)';
         container.cornerRadius = 8;
-        container.thickness = 1;
+        container.thickness = 2;
 
         // Character name
         const nameText = new TextBlock();
@@ -322,8 +354,8 @@ export class BattleHUD {
             child.dispose();
         });
 
-        // Add recent log entries - more entries for larger log panel
-        const recentLogs = this.logs.slice(-12); // Show last 12 entries in larger panel
+        // Add recent log entries - fewer entries for smaller top panel
+        const recentLogs = this.logs.slice(-8); // Show last 8 entries in top panel
         recentLogs.forEach(log => {
             const logEntry = new TextBlock();
             logEntry.name = `LogEntry_${log.timestamp}`;

@@ -55,7 +55,7 @@ export class BattleScene extends BaseScene {
 
     public init(): void {
         this.initializeComponents();
-        this.setupUI();
+        // UI setup is now handled in initializeComponents after background mesh is created
         
         console.log('BattleScene initialized');
     }
@@ -77,17 +77,25 @@ export class BattleScene extends BaseScene {
         // Initialize battle renderer
         this.battleRenderer = new BattleRenderer(this.scene);
         this.battleRenderer.initialize();
+
+        // Setup UI after environment is ready
+        this.setupUI();
     }
 
     private setupUI(): void {
-        const advancedTexture = this.uiManager.getAdvancedTexture();
+        // Get the HUD overlay mesh from battle environment
+        const hudOverlayMesh = this.battleEnvironment?.getHUDOverlayMesh();
         
-        this.battleHUD = new BattleHUD(advancedTexture, {
-            showActionButtons: this.config.showActionButtons,
-            showBattleLog: true,
-            maxLogEntries: 20,
-            ...this.config.hudConfig
-        });
+        if (hudOverlayMesh) {
+            this.battleHUD = new BattleHUD(hudOverlayMesh, {
+                showActionButtons: this.config.showActionButtons,
+                showBattleLog: true,
+                maxLogEntries: 20,
+                ...this.config.hudConfig
+            });
+        } else {
+            console.error('[BattleScene] No HUD overlay mesh available for HUD');
+        }
     }
 
     public setBackgroundImage(imagePath: string): void {
