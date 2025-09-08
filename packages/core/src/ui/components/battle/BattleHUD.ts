@@ -21,7 +21,7 @@ export class BattleHUD {
     private allies: BattleUnit[] = [];
     private enemies: BattleUnit[] = [];
     private logs: BattleLog[] = [];
-    private targetMesh: Mesh | null = null;
+    // Target mesh functionality removed - not currently used
 
     // UI Components
     private alliesPanel: StackPanel | null = null;
@@ -32,8 +32,7 @@ export class BattleHUD {
     // HP Bar components cache
     private hpBars: Map<string, { container: Rectangle; bar: Rectangle; text: TextBlock }> = new Map();
 
-    constructor(mesh: Mesh, config: BattleHUDConfig = {}) {
-        this.targetMesh = mesh;
+    constructor(advancedTextureOrMesh: AdvancedDynamicTexture | Mesh, config: BattleHUDConfig = {}) {
         this.config = {
             showActionButtons: config.showActionButtons ?? false,
             showBattleLog: config.showBattleLog ?? true,
@@ -41,12 +40,17 @@ export class BattleHUD {
             ...config
         };
 
-        // Create AdvancedDynamicTexture for the mesh with high resolution
-        this.advancedTexture = AdvancedDynamicTexture.CreateForMesh(
-            mesh, 
-            1536, // Width matching base mesh coordinate system
-            1024  // Height matching base mesh coordinate system
-        );
+        // Handle both AdvancedDynamicTexture and Mesh inputs
+        if (advancedTextureOrMesh instanceof AdvancedDynamicTexture) {
+            this.advancedTexture = advancedTextureOrMesh;
+        } else {
+            // Create AdvancedDynamicTexture for the mesh with high resolution
+            this.advancedTexture = AdvancedDynamicTexture.CreateForMesh(
+                advancedTextureOrMesh, 
+                1536, // Width matching base mesh coordinate system
+                1024  // Height matching base mesh coordinate system
+            );
+        }
 
         this.createHUD();
         this.addDebugElement();

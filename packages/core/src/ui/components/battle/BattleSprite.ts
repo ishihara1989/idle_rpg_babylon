@@ -20,30 +20,45 @@ export class BattleSprite {
     private originalPosition!: Vector3;
     private originalScaling!: Vector3;
     private borderMesh: LinesMesh | null = null;
-    private baseSize!: number;
     private textureAspectRatio: number = 1.0;
 
     constructor(scene: Scene, battleUnit: BattleUnit, config: BattleSpriteConfig) {
         this.scene = scene;
         this.battleUnit = battleUnit;
         this.config = {
-            size: 1.5, // Fixed size for all sprites within base mesh
+            size: 1.5, // Base size for sprites
             fixedSize: true,
             ...config
         };
 
-        // Create sprite with fixed dimensions
-        this.createSpriteWithFixedSize();
+        // Load texture first, then create sprite with proper dimensions
+        this.loadTextureAndCreateSprite();
     }
 
-    private createSpriteWithFixedSize(): void {
-        // Fixed dimensions for all sprites
-        this.baseSize = this.config.size || 1.5;
+    private createSpriteWithProperDimensions(textureWidth: number, textureHeight: number): void {
+        // Calculate dimensions based on texture aspect ratio
+        const baseSize = this.config.size || 1.5;
+        this.textureAspectRatio = textureWidth / textureHeight;
         
-        // Create plane mesh with fixed dimensions
+        let meshWidth: number;
+        let meshHeight: number;
+        
+        if (this.textureAspectRatio > 1.0) {
+            // Wide texture
+            meshWidth = baseSize * this.textureAspectRatio;
+            meshHeight = baseSize;
+        } else {
+            // Tall or square texture
+            meshWidth = baseSize;
+            meshHeight = baseSize / this.textureAspectRatio;
+        }
+        
+        // Store dimensions for reference if needed
+        
+        // Create plane mesh with proper dimensions
         this.mesh = CreatePlane(
             `battleSprite_${this.battleUnit.id}`,
-            { width: this.baseSize, height: this.baseSize },
+            { width: meshWidth, height: meshHeight },
             this.scene
         );
 
@@ -66,21 +81,21 @@ export class BattleSprite {
             team: this.config.team
         };
 
-        // Load texture asynchronously
-        this.loadTexture();
-
         // Set original position and scaling
         this.originalPosition = this.mesh.position.clone();
         this.originalScaling = new Vector3(1, 1, 1);
 
-        // Create border if requested
+        // Create border with proper dimensions
         if (this.config.showBorder !== false) {
-            this.createBorderForSize(this.baseSize, this.baseSize);
+            this.createBorderForSize(meshWidth, meshHeight);
         }
     }
 
-    private loadTexture(): void {
+    private loadTextureAndCreateSprite(): void {
         if (!this.battleUnit.imagePath) {
+            // Create sprite with default square dimensions for fallback
+            this.createSpriteWithProperDimensions(1, 1);
+            
             // Use fallback color if no texture
             const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
             this.material.diffuseColor = fallbackColor;
@@ -101,23 +116,27 @@ export class BattleSprite {
             texture.hasAlpha = true;
 
             texture.onLoadObservable.add(() => {
+                // Get texture dimensions and create sprite with proper aspect ratio
+                if (texture.getBaseSize) {
+                    const baseSize = texture.getBaseSize();
+                    this.createSpriteWithProperDimensions(baseSize.width, baseSize.height);
+                } else {
+                    // Fallback to square if dimensions can't be determined
+                    this.createSpriteWithProperDimensions(1, 1);
+                }
+                
+                // Apply texture to material
                 this.material.diffuseTexture = texture;
                 this.material.emissiveTexture = texture;
                 this.material.emissiveColor = new Color3(0.3, 0.3, 0.3);
                 this.material.opacityTexture = texture;
-                
-                // Calculate and store texture aspect ratio
-                if (texture.getBaseSize) {
-                    const baseSize = texture.getBaseSize();
-                    this.textureAspectRatio = baseSize.width / baseSize.height;
-                    this.updateSpriteAspectRatio();
-                }
             });
 
             // Fallback if texture fails to load
             setTimeout(() => {
-                if (!this.material.diffuseTexture) {
-                    console.warn(`[BattleSprite] Failed to load texture: ${texturePath}`);
+                if (!this.mesh) {
+                    console.warn(`[BattleSprite] Failed to load texture: ${texturePath}, creating fallback sprite`);
+                    this.createSpriteWithProperDimensions(1, 1);
                     const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
                     this.material.diffuseColor = fallbackColor;
                     this.material.emissiveColor = fallbackColor.scale(0.3);
@@ -125,6 +144,7 @@ export class BattleSprite {
             }, 3000);
         } catch (error) {
             console.error(`[BattleSprite] Error loading texture for ${this.battleUnit.nameJp}:`, error);
+            this.createSpriteWithProperDimensions(1, 1);
             const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
             this.material.diffuseColor = fallbackColor;
             this.material.emissiveColor = fallbackColor.scale(0.3);
@@ -295,31 +315,7 @@ export class BattleSprite {
 
     
 
-    private updateSpriteAspectRatio(): void {
-        if (!this.mesh || !this.originalScaling) return;
-        
-        // Maintain texture aspect ratio by adjusting mesh scaling
-        if (this.textureAspectRatio !== 1.0) {
-            if (this.textureAspectRatio > 1.0) {
-                // Wide texture: adjust width
-                this.mesh.scaling = new Vector3(
-                    this.originalScaling.x * this.textureAspectRatio,
-                    this.originalScaling.y,
-                    this.originalScaling.z
-                );
-            } else {
-                // Tall texture: adjust height
-                this.mesh.scaling = new Vector3(
-                    this.originalScaling.x,
-                    this.originalScaling.y / this.textureAspectRatio,
-                    this.originalScaling.z
-                );
-            }
-        } else {
-            // Square texture or no texture: use original scaling
-            this.mesh.scaling = this.originalScaling.clone();
-        }
-    }
+    // Method removed - aspect ratio is now handled during mesh creation
 
     public dispose(): void {
         if (this.material.diffuseTexture) {

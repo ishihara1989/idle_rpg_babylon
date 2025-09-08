@@ -62,14 +62,16 @@ export class CharacterStatusCard {
         imageContainer.height = '100%';
         imageContainer.left = '-35%';
         imageContainer.thickness = 0;
+        imageContainer.clipChildren = false; // Allow image to maintain its aspect ratio without clipping
         
         const characterImage = new Image(`characterImage_${this.character.id}`);
         const imagePath = `/shared-data/images/character/${this.character.id}.png`;
         characterImage.source = imagePath;
-        characterImage.widthInPixels = 100;
-        characterImage.heightInPixels = 100;
+        // Remove fixed pixel dimensions to allow proper aspect ratio handling
+        characterImage.width = '90%'; // Use percentage-based sizing
+        characterImage.height = '90%';
         characterImage.top = '-25%';
-        characterImage.stretch = Image.STRETCH_UNIFORM;
+        characterImage.stretch = Image.STRETCH_UNIFORM; // This will now work properly
         imageContainer.addControl(characterImage);
         
         const stackPanel = new StackPanel('stackPanel');

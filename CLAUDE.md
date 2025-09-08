@@ -152,3 +152,52 @@ Editor uses modular form components (`EnemyForm`, `StageForm`, etc.) with change
 - **Enemy composition**: Drag-and-drop style enemy configuration with quantity controls
 
 Maintain strict separation between these data types and ensure UI remains decoupled from data logic.
+
+## Image Handling and Aspect Ratio Guidelines
+
+### Critical Rule: Texture-First Mesh Creation
+**NEVER create fixed-size meshes before loading textures.** Always load textures first to determine proper dimensions.
+
+### Common Aspect Ratio Bug Patterns (AVOID)
+1. **Fixed Square Mesh Creation**: Creating 1:1 ratio meshes before knowing texture dimensions
+2. **Fixed Pixel Dimensions**: Using `widthInPixels` and `heightInPixels` with identical values in Babylon.js GUI
+3. **Scaling-Based Correction**: Creating wrong-sized meshes then correcting with scaling transforms
+
+### Correct Implementation Patterns
+1. **BattleSprite Pattern** (`packages/core/src/ui/components/battle/BattleSprite.ts`):
+   ```typescript
+   // ✅ CORRECT: Load texture → get dimensions → create mesh
+   texture.onLoadObservable.add(() => {
+       const baseSize = texture.getBaseSize();
+       this.createSpriteWithProperDimensions(baseSize.width, baseSize.height);
+   });
+   ```
+
+2. **CharacterStatusCard Pattern** (`packages/game/src/components/CharacterStatusCard.ts`):
+   ```typescript
+   // ✅ CORRECT: Use percentage-based sizing with STRETCH_UNIFORM
+   characterImage.width = '90%';
+   characterImage.height = '90%';
+   characterImage.stretch = Image.STRETCH_UNIFORM;
+   ```
+
+3. **Image Container Setup**:
+   ```typescript
+   // ✅ CORRECT: Allow aspect ratio preservation
+   imageContainer.clipChildren = false;
+   ```
+
+### Debugging Aspect Ratio Issues
+1. Check if mesh creation happens before texture loading
+2. Look for fixed pixel dimensions (`widthInPixels = heightInPixels = X`)
+3. Verify `STRETCH_UNIFORM` is used with percentage-based sizing
+4. Ensure containers don't clip or force square dimensions
+
+### Testing Requirements
+When adding new image display components:
+1. Test with square images (1:1 ratio)
+2. Test with wide images (16:9, 2:1 ratios)  
+3. Test with tall images (9:16, 1:2 ratios)
+4. Verify no distortion occurs in any case
+
+This prevents character/enemy images from being incorrectly displayed as squares when they have different aspect ratios.
