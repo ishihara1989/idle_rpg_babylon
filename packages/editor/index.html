@@ -74,12 +74,6 @@
             flex-shrink: 0;
         }
         
-        #renderCanvas {
-            flex: 1;
-            display: block;
-            max-width: calc(100vw - 300px - 250px - 2px); /* 全幅 - 左サイドバー - 右サイドバー - ボーダー */
-            min-width: 300px;
-        }
         
         .battle-main-view {
             flex: 1;
@@ -316,7 +310,6 @@
             <div class="sidebar">
                 <h4 style="margin: 16px;">Tools</h4>
             </div>
-            <canvas id="renderCanvas"></canvas>
             <div class="battle-main-view" id="battle-main-view">
                 <div class="battle-viewport">
                     <div class="battle-scene">

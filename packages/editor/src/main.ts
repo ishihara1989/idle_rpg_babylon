@@ -92,7 +92,7 @@ async function initializeEditor(): Promise<void> {
         const characterClassEditMode = new CharacterClassEditMode();
         const enemyEditMode = new EnemyEditMode();
         const stageEditMode = new StageEditMode();
-        const battleSimulatorMode = new BattleSimulatorMode(editor.getScene());
+        const battleSimulatorMode = new BattleSimulatorMode();
         editor.registerMode(characterClassEditMode);
         editor.registerMode(enemyEditMode);
         editor.registerMode(stageEditMode);

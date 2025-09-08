@@ -1,4 +1,3 @@
-import { Scene } from '@babylonjs/core/scene';
 import { BaseEditorMode } from './EditorMode';
 import { ImageLoader } from '../utils/imageLoader';
 import { 
@@ -14,8 +13,6 @@ import {
 } from '@idle-rpg/core';
 
 export class BattleSimulatorMode extends BaseEditorMode {
-    // @ts-ignore - Reserved for future 3D battle visualization
-    private _scene: Scene;
     private battleEngine: BattleEngine | null = null;
     private battleState: BattleState | null = null;
     private allyConfigs: Array<{ characterClassId: string; level: number }> = [];
@@ -29,13 +26,12 @@ export class BattleSimulatorMode extends BaseEditorMode {
     private currentWaveIndex: number = 0;
     private stageProgressionState: 'selecting' | 'battling' | 'wave-cleared' | 'stage-complete' = 'selecting';
 
-    constructor(scene: Scene) {
+    constructor() {
         super(
             'battle-simulator',
             'Battle Simulator',
             'Simulate battles with configurable parties'
         );
-        this._scene = scene;
         this.loadMasterData();
     }
 
