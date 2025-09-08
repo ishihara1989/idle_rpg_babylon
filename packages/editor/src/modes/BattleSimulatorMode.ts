@@ -199,6 +199,13 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 }
             });
 
+            // Force an initial resize to ensure correct canvas size
+            setTimeout(() => {
+                if (this.engine) {
+                    this.engine.getBabylonEngine().resize();
+                }
+            }, 100); // A small delay to ensure layout is calculated
+
             console.log('Babylon.js battle scene initialized successfully');
 
         } catch (error) {
