@@ -1,20 +1,19 @@
 import { BaseEditorMode } from './EditorMode';
-import { ImageLoader } from '../utils/imageLoader';
 import { 
     BattleEngine, 
-    BattleState, 
     BattleConfig,
     getMasterData,
     CharacterClass,
     Enemy,
     StageData,
     SubStage,
-    Wave
+    Wave,
+    BattleScene,
+    Engine
 } from '@idle-rpg/core';
 
 export class BattleSimulatorMode extends BaseEditorMode {
     private battleEngine: BattleEngine | null = null;
-    private battleState: BattleState | null = null;
     private allyConfigs: Array<{ characterClassId: string; level: number }> = [];
     private characterClasses: CharacterClass[] = [];
     private enemies: Enemy[] = [];
@@ -25,6 +24,11 @@ export class BattleSimulatorMode extends BaseEditorMode {
     private selectedSubStageId: string = '';
     private currentWaveIndex: number = 0;
     private stageProgressionState: 'selecting' | 'battling' | 'wave-cleared' | 'stage-complete' = 'selecting';
+
+    // Babylon.js components
+    private engine: Engine | null = null;
+    private battleScene: BattleScene | null = null;
+    private canvas: HTMLCanvasElement | null = null;
 
     constructor() {
         super(
@@ -57,29 +61,37 @@ export class BattleSimulatorMode extends BaseEditorMode {
         this.loadMasterData();
         this.setupDefaultConfigs();
         
-        // Show the battle main view and log panel
+        // Initialize Babylon.js components
+        this.initializeBabylonJS();
+        
+        // Show the battle main view (but not the HTML battle display)
         const battleMainView = document.getElementById('battle-main-view');
-        const battleDisplay = document.getElementById('battle-display');
         if (battleMainView) {
             battleMainView.style.display = 'flex';
         }
+        
+        // Hide the old HTML battle display since we're using Babylon.js now
+        const battleDisplay = document.getElementById('battle-display');
         if (battleDisplay) {
-            battleDisplay.style.display = 'flex';
+            battleDisplay.style.display = 'none';
         }
-        
-        // Initialize battle background
-        this.updateBattleBackground();
-        
-        // Initialize empty battle display
-        this.initializeBattleDisplay();
     }
 
     onDeactivate(): void {
+        // Clean up Babylon.js components
+        if (this.battleScene) {
+            this.battleScene.dispose();
+            this.battleScene = null;
+        }
+        if (this.engine) {
+            this.engine.dispose();
+            this.engine = null;
+        }
+        
         if (this.battleEngine) {
             this.battleEngine.dispose();
             this.battleEngine = null;
         }
-        this.battleState = null;
         
         // Hide the battle displays
         const battleMainView = document.getElementById('battle-main-view');
@@ -93,8 +105,17 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     onUpdate(deltaTime: number): void {
-        if (this.battleEngine?.isActive()) {
-            this.battleEngine.update(deltaTime);
+        // Update battle scene instead of battle engine directly
+        if (this.battleScene) {
+            this.battleScene.update(deltaTime);
+            
+            // Check for battle end state
+            const currentState = this.battleScene.getBattleState();
+            const battleEngine = this.battleScene.getBattleEngine();
+            
+            if (currentState && battleEngine && !battleEngine.isActive() && this.stageProgressionState === 'battling') {
+                this.handleBattleEnd();
+            }
         }
     }
 
@@ -124,6 +145,64 @@ export class BattleSimulatorMode extends BaseEditorMode {
         
         if (this.stageData.regions.length === 0) {
             console.warn('BattleSimulatorMode: No stage data available - battle simulator will not work properly');
+        }
+    }
+
+    private initializeBabylonJS(): void {
+        try {
+            // Create canvas element
+            this.canvas = document.createElement('canvas');
+            this.canvas.id = 'battleCanvas';
+            this.canvas.style.width = '100%';
+            this.canvas.style.height = '100%';
+            this.canvas.style.display = 'block';
+
+            // Find the battle viewport and add canvas
+            const battleViewport = document.querySelector('.battle-viewport');
+            if (battleViewport) {
+                // Clear existing content and add canvas
+                battleViewport.innerHTML = '';
+                battleViewport.appendChild(this.canvas);
+            } else {
+                console.error('Battle viewport not found');
+                return;
+            }
+
+            // Initialize Babylon.js engine
+            this.engine = new Engine(this.canvas, true);
+
+            // Create battle scene
+            const backgroundImage = this.getStageBackgroundImage();
+            this.battleScene = new BattleScene(this.engine, {
+                backgroundImage: backgroundImage,
+                showActionButtons: false,
+                hudConfig: {
+                    showBattleLog: true,
+                    maxLogEntries: 20
+                }
+            });
+
+            this.battleScene.init();
+            this.battleScene.activate();
+
+            // Start render loop
+            this.engine.getBabylonEngine().runRenderLoop(() => {
+                if (this.battleScene) {
+                    this.battleScene.getScene().render();
+                }
+            });
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (this.engine) {
+                    this.engine.getBabylonEngine().resize();
+                }
+            });
+
+            console.log('Babylon.js battle scene initialized successfully');
+
+        } catch (error) {
+            console.error('Failed to initialize Babylon.js:', error);
         }
     }
 
@@ -190,28 +269,6 @@ export class BattleSimulatorMode extends BaseEditorMode {
         return backgroundMap[region.id] || 'forest.png';
     }
 
-    private updateBattleBackground(): void {
-        const backgroundElement = document.getElementById('battle-background');
-        if (backgroundElement) {
-            const backgroundImage = this.getStageBackgroundImage();
-            backgroundElement.style.backgroundImage = `url(/shared-data/images/background/${backgroundImage})`;
-        }
-    }
-
-    private initializeBattleDisplay(): void {
-        // Clear displays
-        const alliesContainer = document.getElementById('allies-sprites');
-        const enemiesContainer = document.getElementById('enemies-sprites');
-        const alliesHP = document.getElementById('allies-hp');
-        const enemiesHP = document.getElementById('enemies-hp');
-        const battleLogs = document.getElementById('battle-logs-display');
-
-        if (alliesContainer) alliesContainer.innerHTML = '';
-        if (enemiesContainer) enemiesContainer.innerHTML = '';
-        if (alliesHP) alliesHP.innerHTML = '';
-        if (enemiesHP) enemiesHP.innerHTML = '';
-        if (battleLogs) battleLogs.innerHTML = '<div class="log-entry start">戦闘を開始してください</div>';
-    }
 
     private startBattle(): void {
         if (this.allyConfigs.length === 0) {
@@ -231,39 +288,43 @@ export class BattleSimulatorMode extends BaseEditorMode {
             return;
         }
 
+        if (!this.battleScene) {
+            alert('バトルシーンが初期化されていません');
+            return;
+        }
+
         const config: BattleConfig = {
             allies: this.allyConfigs,
             enemies: enemyConfigs
         };
 
-        if (this.battleEngine) {
-            this.battleEngine.dispose();
-        }
-
-        this.battleEngine = new BattleEngine(
-            this.characterClasses,
-            this.enemies,
-            (state: BattleState) => {
-                this.battleState = state;
-                this.updateBattleDisplay();
-                
-                // Handle battle end and wave progression
-                if (!state.isActive) {
-                    this.handleBattleEnd(state);
-                }
-            }
-        );
-
         try {
-            this.battleEngine.startBattle(config);
+            // Clear any existing battle and update background
+            this.battleScene.clearBattle();
+            const region = this.stageData.regions.find(r => r.id === this.selectedRegionId);
+            if (region) {
+                this.battleScene.setBackgroundForRegion(region);
+            }
+
+            // Initialize battle with the scene
+            this.battleScene.initializeBattle(config, this.characterClasses, this.enemies);
+            
+            // Get the battle engine from the scene for state tracking
+            this.battleEngine = this.battleScene.getBattleEngine();
             this.stageProgressionState = 'battling';
+
+            console.log('Battle started using BattleScene');
         } catch (error) {
             console.error('Battle start error:', error);
             alert('戦闘開始時にエラーが発生しました: ' + (error as Error).message);
         }
     }
 
-    private handleBattleEnd(state: BattleState): void {
+    private handleBattleEnd(): void {
+        // Get battle state from the scene
+        const state = this.battleScene?.getBattleState();
+        if (!state) return;
+
         const alliesAlive = state.allies.some(unit => unit.isAlive);
         const enemiesAlive = state.enemies.some(unit => unit.isAlive);
         
@@ -286,113 +347,11 @@ export class BattleSimulatorMode extends BaseEditorMode {
     }
 
     private stopBattle(): void {
-        if (this.battleEngine) {
-            this.battleEngine.stopBattle();
+        if (this.battleScene) {
+            this.battleScene.stopBattle();
         }
     }
 
-    private updateBattleDisplay(): void {
-        if (this.battleState) {
-            this.renderCharacterSprites();
-            this.renderHPOverlays();
-            this.renderBattleLogs();
-        }
-    }
-
-    private renderCharacterSprites(): void {
-        if (!this.battleState) return;
-
-        const alliesContainer = document.getElementById('allies-sprites');
-        const enemiesContainer = document.getElementById('enemies-sprites');
-
-        if (alliesContainer) {
-            alliesContainer.innerHTML = this.battleState.allies.map(unit => {
-                const imageUrl = unit.imagePath ? ImageLoader.getImagePath(unit.imagePath) : null;
-                
-                return `
-                    <div class="character-sprite ${!unit.isAlive ? 'defeated' : ''}">
-                        ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="console.error('Failed to load ally image: ${imageUrl}'); this.innerHTML='👤'">` : '👤'}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        if (enemiesContainer) {
-            enemiesContainer.innerHTML = this.battleState.enemies.map(unit => {
-                const imageUrl = unit.imagePath ? ImageLoader.getEnemyImagePath(unit.imagePath) : null;
-                
-                return `
-                    <div class="character-sprite ${!unit.isAlive ? 'defeated' : ''}">
-                        ${imageUrl ? `<img src="${imageUrl}" alt="${unit.nameJp}" onerror="console.error('Failed to load enemy image: ${imageUrl}'); this.innerHTML='👹'">` : '👹'}
-                    </div>
-                `;
-            }).join('');
-        }
-    }
-
-    private renderHPOverlays(): void {
-        if (!this.battleState) return;
-
-        const alliesHP = document.getElementById('allies-hp');
-        const enemiesHP = document.getElementById('enemies-hp');
-
-        const getHpPercentage = (unit: any) => (unit.currentHp / unit.maxHp) * 100;
-        const getHpClass = (percentage: number) => {
-            if (percentage <= 25) return 'low';
-            if (percentage <= 60) return 'medium';
-            return '';
-        };
-
-        if (alliesHP) {
-            alliesHP.innerHTML = this.battleState.allies.map(unit => {
-                const hpPercentage = getHpPercentage(unit);
-                const hpClass = getHpClass(hpPercentage);
-                
-                return `
-                    <div class="character-hp ally">
-                        <div class="character-name">${unit.nameJp}</div>
-                        <div class="hp-bar-container">
-                            <div class="hp-bar-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
-                        </div>
-                        <div class="hp-text">${unit.currentHp}/${unit.maxHp}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        if (enemiesHP) {
-            enemiesHP.innerHTML = this.battleState.enemies.map(unit => {
-                const hpPercentage = getHpPercentage(unit);
-                const hpClass = getHpClass(hpPercentage);
-                
-                return `
-                    <div class="character-hp enemy">
-                        <div class="character-name">${unit.nameJp}</div>
-                        <div class="hp-bar-container">
-                            <div class="hp-bar-fill ${hpClass}" style="width: ${hpPercentage}%"></div>
-                        </div>
-                        <div class="hp-text">${unit.currentHp}/${unit.maxHp}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-    }
-
-    private renderBattleLogs(): void {
-        if (!this.battleState) return;
-
-        const container = document.getElementById('battle-logs-display');
-        if (!container) return;
-
-        const recentLogs = this.battleState.logs.slice(-30);
-        container.innerHTML = recentLogs.map(log => `
-            <div class="log-entry ${log.type}">
-                ${log.message}
-            </div>
-        `).join('');
-        
-        container.scrollTop = container.scrollHeight;
-    }
 
     renderSidebar(sidebarElement: HTMLElement): void {
         const currentStage = this.getCurrentStage();
@@ -720,7 +679,12 @@ export class BattleSimulatorMode extends BaseEditorMode {
                 this.selectedSubStageId = region.subStages[0].id;
             }
             this.resetStageProgression();
-            this.updateBattleBackground();
+            
+            // Update battle scene background if available
+            if (this.battleScene && region) {
+                this.battleScene.setBackgroundForRegion(region);
+            }
+            
             this.renderSidebar(sidebar);
         });
 

@@ -9,7 +9,8 @@
       "Bash(npm run sync-data:*)",
       "Bash(tree:*)",
       "Bash(pkill:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "WebFetch(domain:localhost)"
     ],
     "deny": [],
     "ask": []
