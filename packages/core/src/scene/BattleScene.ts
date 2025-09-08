@@ -53,6 +53,10 @@ export class BattleScene extends BaseScene {
     private currentBattleState: BattleState | null = null;
     private characterClasses: CharacterClass[] = [];
     private enemies: Enemy[] = [];
+    
+    // Track all battle units that have been created (including defeated ones)
+    private allAllyUnits: Map<string, BattleUnit> = new Map();
+    private allEnemyUnits: Map<string, BattleUnit> = new Map();
 
     // Positioning
     private allyPositions: Vector3[] = [];
@@ -86,11 +90,14 @@ export class BattleScene extends BaseScene {
     }
 
     private setupCamera(): void {
-        this.camera = new FreeCamera('battleCamera', new Vector3(0, 3, -this.config.cameraDistance!), this.scene);
+        // Position camera directly in front of the scene for minimal distortion
+        this.camera = new FreeCamera('battleCamera', new Vector3(0, 0, -this.config.cameraDistance!), this.scene);
         this.camera.setTarget(Vector3.Zero());
         
+        // Ensure orthogonal-like viewing for minimal perspective distortion
+        this.camera.fov = 0.8; // Reduce field of view for less distortion
+        
         // Disable user controls for battle scene
-        this.camera.setTarget(Vector3.Zero());
         this.scene.activeCamera = this.camera;
     }
 
@@ -108,13 +115,14 @@ export class BattleScene extends BaseScene {
     }
 
     private setupBackground(): void {
-        // Create background plane
-        this.backgroundPlane = PlaneBuilder.CreatePlane('background', { size: 16 }, this.scene);
+        // Create background plane with initial size (will be adjusted when texture loads)
+        this.backgroundPlane = PlaneBuilder.CreatePlane('background', { width: 16, height: 16 }, this.scene);
         this.backgroundPlane.position = new Vector3(0, 0, 5);
         
         // Create background material
         this.backgroundMaterial = new StandardMaterial('backgroundMaterial', this.scene);
         this.backgroundMaterial.specularColor = Color3.Black(); // Remove specular reflection
+        this.backgroundMaterial.backFaceCulling = false; // Show both sides
         this.backgroundPlane.material = this.backgroundMaterial;
         
         // Load background texture
@@ -159,28 +167,91 @@ export class BattleScene extends BaseScene {
     }
 
     public setBackgroundImage(imagePath: string): void {
-        if (!this.backgroundMaterial || !this.scene) return;
+        if (!this.backgroundMaterial || !this.scene || !this.backgroundPlane) return;
 
         try {
             const texture = new Texture(`/shared-data/images/background/${imagePath}`, this.scene);
+            
             texture.onLoadObservable.add(() => {
                 this.backgroundMaterial!.diffuseTexture = texture;
                 this.backgroundMaterial!.emissiveTexture = texture;
                 this.backgroundMaterial!.emissiveColor = new Color3(0.4, 0.4, 0.4); // Slight glow
+                
+                // Adjust background plane to match texture aspect ratio
+                this.adjustBackgroundAspectRatio(texture);
             });
 
             // Handle error with timeout fallback since onErrorObservable may not exist
             setTimeout(() => {
                 if (!this.backgroundMaterial?.diffuseTexture) {
-                    console.warn(`Failed to load background texture: ${imagePath}`);
-                    // Use fallback color
-                    this.backgroundMaterial!.diffuseColor = new Color3(0.2, 0.3, 0.2);
-                    this.backgroundMaterial!.emissiveColor = new Color3(0.1, 0.15, 0.1);
+                    console.warn(`[BattleScene] Failed to load background texture: ${imagePath}`);
+                    this.setFallbackBackground();
                 }
             }, 3000);
         } catch (error) {
-            console.error('Error loading background texture:', error);
+            console.error(`[BattleScene] Error loading background texture: ${imagePath}`, error);
+            this.setFallbackBackground();
         }
+    }
+
+    private adjustBackgroundAspectRatio(texture: Texture): void {
+        if (!this.backgroundPlane) return;
+
+        try {
+            const size = texture.getSize();
+            if (size.width > 0 && size.height > 0) {
+                // Calculate aspect ratio preserving dimensions
+                const aspectRatio = size.width / size.height;
+                const baseSize = 14; // Base size for background
+                
+                let width, height;
+                if (aspectRatio > 1) {
+                    // Landscape image
+                    width = baseSize;
+                    height = baseSize / aspectRatio;
+                } else {
+                    // Portrait or square image
+                    width = baseSize * aspectRatio;
+                    height = baseSize;
+                }
+                
+                console.log(`[BattleScene] Background ${size.width}x${size.height} -> ${width.toFixed(2)}x${height.toFixed(2)} (AR: ${aspectRatio.toFixed(2)})`);
+                
+                this.backgroundPlane.scaling = new Vector3(width / 16, height / 16, 1);
+            }
+        } catch (error) {
+            // Fallback to internal texture dimensions
+            const internalTexture = texture.getInternalTexture();
+            if (internalTexture && internalTexture.width > 0 && internalTexture.height > 0) {
+                const aspectRatio = internalTexture.width / internalTexture.height;
+                const baseSize = 14;
+                
+                let width, height;
+                if (aspectRatio > 1) {
+                    width = baseSize;
+                    height = baseSize / aspectRatio;
+                } else {
+                    width = baseSize * aspectRatio;
+                    height = baseSize;
+                }
+                
+                console.log(`[BattleScene] Background (internal) ${internalTexture.width}x${internalTexture.height} -> ${width.toFixed(2)}x${height.toFixed(2)} (AR: ${aspectRatio.toFixed(2)})`);
+                
+                this.backgroundPlane.scaling = new Vector3(width / 16, height / 16, 1);
+            } else {
+                console.warn(`[BattleScene] Could not determine background texture dimensions, using square fallback`);
+                this.backgroundPlane.scaling = new Vector3(1, 1, 1);
+            }
+        }
+    }
+
+    private setFallbackBackground(): void {
+        if (!this.backgroundMaterial) return;
+        
+        // Use fallback color
+        this.backgroundMaterial.diffuseColor = new Color3(0.2, 0.3, 0.2);
+        this.backgroundMaterial.emissiveColor = new Color3(0.1, 0.15, 0.1);
+        console.log(`[BattleScene] Using fallback background color`);
     }
 
     public setBackgroundForRegion(region: Region): void {
@@ -270,22 +341,21 @@ export class BattleScene extends BaseScene {
         positions: Vector3[],
         team: 'ally' | 'enemy'
     ): void {
-        // Remove sprites for units no longer in battle
-        const currentIds = new Set(battleUnits.map(unit => unit.id));
-        for (const [id, sprite] of spriteMap.entries()) {
-            if (!currentIds.has(id)) {
-                sprite.dispose();
-                spriteMap.delete(id);
-            }
-        }
+        const allUnitsMap = team === 'ally' ? this.allAllyUnits : this.allEnemyUnits;
+        
+        // Update our tracking of all units (alive and dead)
+        battleUnits.forEach(unit => {
+            allUnitsMap.set(unit.id, unit);
+        });
 
-        // Update or create sprites for current units
-        battleUnits.forEach((unit, index) => {
-            let sprite = spriteMap.get(unit.id);
+        // Create or update sprites for all known units (including defeated ones)
+        let positionIndex = 0;
+        for (const [unitId, unit] of allUnitsMap.entries()) {
+            let sprite = spriteMap.get(unitId);
             
             if (!sprite) {
                 // Create new sprite
-                const position = positions[index % positions.length];
+                const position = positions[positionIndex % positions.length];
                 const config: BattleSpriteConfig = {
                     size: 2,
                     position: position.clone(),
@@ -294,12 +364,18 @@ export class BattleScene extends BaseScene {
                 };
                 
                 sprite = new BattleSprite(this.scene, unit, config);
-                spriteMap.set(unit.id, sprite);
+                spriteMap.set(unitId, sprite);
+                console.log(`[BattleScene] Created sprite for ${unit.nameJp} (${team})`);
             } else {
-                // Update existing sprite
+                // Update existing sprite with current unit state
                 sprite.updateBattleUnit(unit);
             }
-        });
+            
+            positionIndex++;
+        }
+
+        // Only remove sprites if they are truly no longer needed (e.g., battle restart)
+        // For now, we keep all sprites to show defeated units
     }
 
     private processBattleEffects(): void {
@@ -406,6 +482,10 @@ export class BattleScene extends BaseScene {
         this.enemySprites.forEach(sprite => sprite.dispose());
         this.allySprites.clear();
         this.enemySprites.clear();
+
+        // Clear unit tracking
+        this.allAllyUnits.clear();
+        this.allEnemyUnits.clear();
 
         // Clear HUD
         if (this.battleHUD) {

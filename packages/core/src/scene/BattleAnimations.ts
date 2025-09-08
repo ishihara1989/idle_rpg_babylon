@@ -157,7 +157,7 @@ export class BattleAnimations {
         return animationGroup;
     }
 
-    createDamageNumberAnimation(position: Vector3, _damage: number): void {
+    createDamageNumberAnimation(_position: Vector3, _damage: number): void {
         // TODO: Implement actual damage number display using GUI or particles
         // This would require GUI text blocks or particle systems with numbers
     }

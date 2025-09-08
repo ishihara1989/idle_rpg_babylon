@@ -30,9 +30,10 @@ export class BattleSprite {
 
     private createSprite(): void {
         // Create a unit plane mesh for the character sprite (will be resized when texture loads)
+        const targetSize = this.config.size || 2;
         this.mesh = CreatePlane(
             `battleSprite_${this.battleUnit.id}`,
-            { width: 1, height: 1 },
+            { width: targetSize, height: targetSize },
             this.scene
         );
 
@@ -76,6 +77,7 @@ export class BattleSprite {
                     this.material.diffuseTexture = texture;
                     this.material.emissiveTexture = texture;
                     this.material.emissiveColor = new Color3(0.3, 0.3, 0.3); // Slight glow
+                    this.material.opacityTexture = texture; // Respect alpha channel
 
                     // Apply correct aspect ratio
                     this.adjustSpriteAspectRatio(texture);
@@ -84,14 +86,26 @@ export class BattleSprite {
                 // Handle texture loading errors with timeout fallback
                 setTimeout(() => {
                     if (!this.material.diffuseTexture) {
-                        console.warn(`Failed to load texture for ${this.battleUnit.nameJp}: ${texturePath}`);
+                        console.warn(`[BattleSprite] Failed to load texture for ${this.battleUnit.nameJp}: ${texturePath}`);
                         this.createFallbackTexture();
+                        
+                        // Still apply default scaling for fallback
+                        if (!this.aspectRatioAdjusted) {
+                            this.mesh.scaling = new Vector3(1, 1, 1);
+                            this.aspectRatioAdjusted = true;
+                        }
                     }
                 }, 3000);
 
             } catch (error) {
-                console.error(`Error loading texture for ${this.battleUnit.nameJp}:`, error);
+                console.error(`[BattleSprite] Error loading texture for ${this.battleUnit.nameJp}:`, error);
                 this.createFallbackTexture();
+                
+                // Apply default scaling for fallback
+                if (!this.aspectRatioAdjusted) {
+                    this.mesh.scaling = new Vector3(1, 1, 1);
+                    this.aspectRatioAdjusted = true;
+                }
             }
         } else {
             this.createFallbackTexture();
@@ -103,6 +117,14 @@ export class BattleSprite {
         const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
         this.material.diffuseColor = fallbackColor;
         this.material.emissiveColor = fallbackColor.scale(0.3);
+        
+        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Using fallback color (${this.config.team})`);
+        
+        // Apply default scaling for fallback if not already done
+        if (!this.aspectRatioAdjusted) {
+            this.mesh.scaling = new Vector3(1, 1, 1);
+            this.aspectRatioAdjusted = true;
+        }
     }
 
     private adjustSpriteAspectRatio(texture: Texture): void {
@@ -113,42 +135,52 @@ export class BattleSprite {
         try {
             const size = texture.getSize();
             if (size.width > 0 && size.height > 0) {
-                // Scale based on the larger dimension
-                const maxDimension = Math.max(size.width, size.height);
-                const scaleFactor = targetSize / maxDimension;
-                
-                // Apply uniform scaling to maintain aspect ratio
-                const scaleX = size.width * scaleFactor;
-                const scaleY = size.height * scaleFactor;
-                
-                console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Original size ${size.width}x${size.height}, Target: ${targetSize}, Scale: ${scaleFactor}, Final: ${scaleX}x${scaleY}`);
-                
-                this.mesh.scaling = new Vector3(scaleX, scaleY, 1);
+                this.applySpriteScaling(size.width, size.height, targetSize);
                 this.aspectRatioAdjusted = true;
+                return;
             }
         } catch (error) {
-            // If getSize() fails, try to get dimensions from the internal texture
+            console.log(`[BattleSprite] ${this.battleUnit.nameJp}: getSize() failed, trying internal texture`);
+        }
+
+        // Fallback to internal texture
+        try {
             const internalTexture = texture.getInternalTexture();
             if (internalTexture && internalTexture.width > 0 && internalTexture.height > 0) {
-                // Scale based on the larger dimension
-                const maxDimension = Math.max(internalTexture.width, internalTexture.height);
-                const scaleFactor = targetSize / maxDimension;
-                
-                // Apply uniform scaling to maintain aspect ratio
-                const scaleX = internalTexture.width * scaleFactor;
-                const scaleY = internalTexture.height * scaleFactor;
-                
-                console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Internal size ${internalTexture.width}x${internalTexture.height}, Target: ${targetSize}, Scale: ${scaleFactor}, Final: ${scaleX}x${scaleY}`);
-                
-                this.mesh.scaling = new Vector3(scaleX, scaleY, 1);
+                this.applySpriteScaling(internalTexture.width, internalTexture.height, targetSize);
                 this.aspectRatioAdjusted = true;
-            } else {
-                // Fallback to target size square scaling
-                console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Fallback to square scaling ${targetSize}x${targetSize}`);
-                this.mesh.scaling = new Vector3(targetSize, targetSize, 1);
-                this.aspectRatioAdjusted = true;
+                return;
             }
+        } catch (error) {
+            console.warn(`[BattleSprite] ${this.battleUnit.nameJp}: Could not get internal texture dimensions`);
         }
+
+        // Final fallback - keep current size
+        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Using fallback square scaling ${targetSize}x${targetSize}`);
+        this.mesh.scaling = new Vector3(1, 1, 1); // Keep the mesh at its created size
+        this.aspectRatioAdjusted = true;
+    }
+
+    private applySpriteScaling(textureWidth: number, textureHeight: number, _targetSize: number): void {
+        // Calculate aspect ratio
+        const aspectRatio = textureWidth / textureHeight;
+        
+        // Calculate mesh scaling to maintain aspect ratio within the target size
+        let scaleX, scaleY;
+        
+        if (aspectRatio > 1) {
+            // Landscape image - fit to width
+            scaleX = 1; // Use full width of the mesh (targetSize)
+            scaleY = 1 / aspectRatio; // Scale height down to maintain aspect ratio
+        } else {
+            // Portrait or square image - fit to height
+            scaleX = aspectRatio; // Scale width down to maintain aspect ratio
+            scaleY = 1; // Use full height of the mesh (targetSize)
+        }
+        
+        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Texture ${textureWidth}x${textureHeight} (AR: ${aspectRatio.toFixed(2)}) -> Scale ${scaleX.toFixed(2)}x${scaleY.toFixed(2)}`);
+        
+        this.mesh.scaling = new Vector3(scaleX, scaleY, 1);
     }
 
     public updateBattleUnit(battleUnit: BattleUnit): void {
@@ -166,11 +198,21 @@ export class BattleSprite {
     }
 
     private setDefeatedState(): void {
+        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Setting defeated state`);
+        
         // Make sprite semi-transparent and grayscale when defeated
-        this.material.alpha = 0.4;
+        this.material.alpha = 0.5;
+        
+        // Apply grayscale effect by removing color channels
         if (this.material.diffuseTexture) {
-            // Convert to grayscale effect (approximation)
-            this.material.emissiveColor = Color3.Gray().scale(0.2);
+            // Reduce emissive to make it darker and more grayscale
+            this.material.emissiveColor = Color3.Gray().scale(0.1);
+            this.material.diffuseColor = Color3.Gray().scale(0.7);
+        } else {
+            // For fallback colors, make them darker
+            const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
+            this.material.diffuseColor = fallbackColor.scale(0.3);
+            this.material.emissiveColor = fallbackColor.scale(0.1);
         }
 
         // Tilt the sprite to indicate defeat and scale down while preserving aspect ratio
@@ -180,20 +222,26 @@ export class BattleSprite {
     }
 
     private setAliveState(): void {
+        console.log(`[BattleSprite] ${this.battleUnit.nameJp}: Setting alive state`);
+        
         // Restore normal appearance
         this.material.alpha = 1.0;
+        
         if (this.material.diffuseTexture) {
             this.material.emissiveColor = new Color3(0.3, 0.3, 0.3);
+            this.material.diffuseColor = Color3.White();
+        } else {
+            // Restore fallback colors
+            const fallbackColor = this.config.team === 'ally' ? Color3.Blue() : Color3.Red();
+            this.material.diffuseColor = fallbackColor;
+            this.material.emissiveColor = fallbackColor.scale(0.3);
         }
 
-        // Reset rotation (aspect ratio already set once during texture load)
+        // Reset rotation
         this.mesh.rotation.z = 0;
         
-        // Reset to original scaling if aspect ratio was adjusted, otherwise default
-        if (!this.aspectRatioAdjusted) {
-            const targetSize = this.config.size || 2;
-            this.mesh.scaling = new Vector3(targetSize, targetSize, 1);
-        }
+        // Keep current scaling (aspect ratio is maintained during texture load)
+        // Don't reset scaling as it preserves the correct aspect ratio
     }
 
     private updateHPEffects(): void {
